@@ -66,6 +66,9 @@ function featureToDescription(feature, line) {
   `;
 }
 
+const geography = ['country', 'state', 'city'];
+const tableFields = ['certificateId', 'nameAbbreviated', 'measurer', 'year'];
+
 const COUNTRY_NAMES = {
     US: "United States",
     CA: "Canada",
@@ -313,9 +316,6 @@ export class CoursesView extends LitElement {
         dataLoading: {type: Boolean, state: true},
         geolocationCoordinates: {type: Array, state: true},
         isGeolocationEnabled: {type: Boolean, state: true},
-        selectedCountry: {type: String, state: true},
-        selectedState: {type: String, state: true},
-        selectedLocation: {type: String, state: true}
     };
 
     constructor() {
@@ -357,9 +357,6 @@ export class CoursesView extends LitElement {
         this.tableContainer.id = "courses-table";
         this.tableContainer.classList.add("table-sm")
         this.geolocationCoordinates = null;
-        this.selectedCountry = "";
-        this.selectedState = "";
-        this.selectedLocation = "";
     }
 
     createRenderRoot() {
@@ -392,19 +389,17 @@ export class CoursesView extends LitElement {
         if (savedHeaderFilters) {
             this.headerFilters = savedHeaderFilters;
         }
-        const urlHeaderFilters = [
-            ['country', 'properties.country'],
-            ['state', 'properties.state'],
-            ['city', 'properties.city']
-        ];
-        const urlHeaderFields = new Set(urlHeaderFilters.map(([, field]) => field));
-        this.headerFilters = this.headerFilters.filter(filter => !urlHeaderFields.has(filter.field));
-        for (const [parameter, field] of urlHeaderFilters) {
-            if (!urlParams.has(parameter)) continue;
-            const value = urlParams.get(parameter);
-            if (value) {
-                this.headerFilters.push({field, type: '=', value});
-            }
+        // Shared links override session filters. Keep older links' session behavior.
+        if (tableFields.some(name => urlParams.has(name))) {
+            this.headerFilters = tableFields.flatMap(name => {
+                const value = urlParams.get(name);
+                return value ? [{field: 'properties.' + name, value}] : [];
+            });
+        }
+        this.headerFilters = this.headerFilters.filter(f => !geography.some(name => f.field === "properties." + name));
+        for (const name of geography) {
+            const value = urlParams.get(name);
+            if (value) this.headerFilters.push({field: 'properties.' + name, value});
         }
         const urlHash = location.hash;
         if (urlHash) {
@@ -1061,8 +1056,19 @@ export class CoursesView extends LitElement {
                         cell.getRow().getData().properties.certificateId
                     ) ? "Yes" : ""
                 }] : []),
-                {title: "City", field: "properties.city", sorter: "string", headerSort: false, headerFilter: true, headerFilterFunc: "=", headerFilterPlaceholder: " "},
-                {title: "State/Province", field: "properties.state", sorter: "string", headerSort: false, headerFilter: true, headerFilterFunc: "=", headerFilterPlaceholder: " "},
+                {
+                    title: "City", field: "properties.city", headerSort: false,
+                    headerFilter: "list", headerFilterFunc: "=", headerFilterPlaceholder: "All cities",
+                    headerFilterParams: {
+                        valuesLookup: () => this.visibleCities, clearable: true,
+                        autocomplete: true, listOnEmpty: true, allowEmpty: true
+                    }
+                },
+                {
+                    title: "State/Province", field: "properties.state", headerSort: false,
+                    headerFilter: "list", headerFilterFunc: "=", headerFilterPlaceholder: "All",
+                    headerFilterParams: {valuesLookup: () => this.visibleStates, clearable: true}
+                },
                 {
                     title: "Country",
                     field: "properties.country",
@@ -1162,19 +1168,20 @@ export class CoursesView extends LitElement {
             this.scheduleMapToTableData()
 
             const activeHeaderFilters = this.table.getHeaderFilters();
-            const countryFilter = activeHeaderFilters.find(f => f.field === "properties.country");
-            const stateFilter = activeHeaderFilters.find(f => f.field === "properties.state");
-            const cityFilter = activeHeaderFilters.find(f => f.field === "properties.city");
-
-            // Keep the dropdown selections in sync with the header filters
-            this.selectedCountry = countryFilter && this.countries.includes(countryFilter.value)
-                ? countryFilter.value : "";
-            this.selectedState = stateFilter && this.states.includes(stateFilter.value)
-                ? stateFilter.value : "";
-            this.selectedLocation = cityFilter && this.locations.includes(cityFilter.value)
-                ? cityFilter.value : "";
-
+            const previousState = this.selectedState;
+            const previousCity = this.selectedLocation;
+            const previousCountry = this.selectedCountry;
             this.headerFilters = activeHeaderFilters;
+            const stateChanged = previousState !== this.selectedState;
+            if (stateChanged && previousCity && this.selectedLocation === previousCity) {
+                // Wait for Tabulator to finish replacing the active rows before filtering again.
+                queueMicrotask(() => this.table.setHeaderFilterValue("properties.city", ""));
+                return;
+            }
+            if (this.mapLoaded && (stateChanged || previousCity !== this.selectedLocation ||
+                    previousCountry !== this.selectedCountry)) {
+                this.pendingFilterZoom = true;
+            }
 
             sessionStorage.setItem('tableFilters', JSON.stringify(this.filters));
             sessionStorage.setItem('tableHeaderFilters', JSON.stringify(this.headerFilters));
@@ -1187,11 +1194,6 @@ export class CoursesView extends LitElement {
             })));
         });
 
-        // Reset map when filters are cleared
-        this.table.on("dataFilterCleared", () => {
-            // Reset to show all features
-            //this.matchMapToTableData(this.table.getRows())
-        });
         this.table.on("tableBuilt", () => {
             this.legendFilter = data => {
                 const properties = data.properties;
@@ -1207,32 +1209,15 @@ export class CoursesView extends LitElement {
                 this.applyReviewVisibilityFilter();
             }
 
-            ['properties.city', 'properties.state'].forEach(field => {
-                const headerCell = this.tableContainer.querySelector(`[tabulator-field="${field}"]`);
-                if (!headerCell) return;
-                const lock = (input) => {
-                    input.readOnly = true;
-                    input.tabIndex = -1;
-                    input.style.cursor = 'default';
-                    input.style.pointerEvents = 'none';
-                    input.style.color = '#6c757d';
-                    input.style.fontStyle = 'italic';
-                    input.style.background = "#eee";
-                    //input.style.borderColor = 'transparent';
-                };
-                const input = headerCell.querySelector('.tabulator-header-filter input');
-                if (input) lock(input);
-                new MutationObserver(() => {
-                    const el = headerCell.querySelector('.tabulator-header-filter input');
-                    if (el && !el.readOnly) lock(el);
-                }).observe(headerCell, {childList: true, subtree: true});
-            });
             this.tableLoadingResolve(true);
         })
     }
 
     matchMapToTableData(rows) {
-        if (!this.map || !this.map.isStyleLoaded()) return;
+        this.filteredCourses = rows.map(row => row.getData());
+        // isStyleLoaded() also goes false during tile requests after a zoom.
+        // Initial map readiness replays the active rows in firstUpdated().
+        if (!this.mapLoaded) return;
         if (!this.calibrationCourses || !this.calibrationCourseLines || !this.map || !this.table) return;
         // Extract the IDs of all visible rows after filtering
         const visibleRowIds = rows.map(row => row.getData().properties.certificateId);
@@ -1245,6 +1230,10 @@ export class CoursesView extends LitElement {
             // Header filters may be applied in several steps. Read the settled table
             // instead of using a transient row set from an earlier dataFiltered event.
             this.matchMapToTableData(this.table.getRows("active"));
+            if (this.pendingFilterZoom) {
+                this.pendingFilterZoom = false;
+                this.zoomToFilteredFeatures(this.filteredCourses);
+            }
         }, 0);
     }
 
@@ -1298,7 +1287,6 @@ export class CoursesView extends LitElement {
         const filteredFeatures = this.calibrationCourses.filter(feature =>
             mapRowIds.includes(feature.properties.certificateId)
         );
-        this.filteredCourses = filteredFeatures.slice();
         const mapPointFeatures = this.reviewMode
             ? filteredFeatures.filter(feature => !reviewIds.has(feature.properties.certificateId))
             : filteredFeatures;
@@ -1338,9 +1326,7 @@ export class CoursesView extends LitElement {
         });
     }
 
-    zoomToFilteredFeatures() {
-        const visibleRows = this.table.getData("active");
-
+    zoomToFilteredFeatures(visibleRows = this.table.getData("active")) {
         if (visibleRows.length > 0) {
             const bounds = new maplibregl.LngLatBounds();
             visibleRows.forEach(course => {
@@ -1353,59 +1339,38 @@ export class CoursesView extends LitElement {
         }
     }
 
-    handleCountryChange(e) {
-        const value = e.target.value;
-        this.selectedCountry = value;
-        this.selectedState = "";
-        this.selectedLocation = "";
-        this.headerFilters = this.headerFilters.filter(filter =>
-            filter.field !== "properties.country" && filter.field !== "properties.state" && filter.field !== "properties.city"
-        );
-        this.table.setHeaderFilterValue("properties.state", "");
-        this.table.setHeaderFilterValue("properties.city", "");
-
-        if (value) {
-            // This will trigger dataFiltered and update the map
-            this.table.setHeaderFilterValue("properties.country", value);
-            this.headerFilters = [...this.headerFilters, {field: "properties.country", type: "=", value: value}];
-            this.zoomToFilteredFeatures();
-        } else {
-            this.table.setHeaderFilterValue("properties.country", "");
-        }
+    headerValue(name) {
+        return this.headerFilters.find(f => f.field === 'properties.' + name)?.value ?? "";
     }
 
-    handleStateChange(e) {
-        const value = e.target.value;
-        this.selectedState = value;
-        this.selectedLocation = "";
-        this.headerFilters = this.headerFilters.filter(filter =>
-            filter.field !== "properties.state" && filter.field !== "properties.city"
-        );
-        this.table.setHeaderFilterValue("properties.city", "");
+    get selectedCountry() { return this.headerValue('country'); }
+    get selectedState() { return this.headerValue('state'); }
+    get selectedLocation() { return this.headerValue('city'); }
 
-        if (value) {
-            this.table.setHeaderFilterValue("properties.state", value);
-            // This will trigger dataFiltered and update the map
-            this.headerFilters = [...this.headerFilters, {field: "properties.state", type: "=", value: value}];
-            this.zoomToFilteredFeatures();
-        } else {
-            this.table.setHeaderFilterValue("properties.state", "");
-        }
+    get extraFilters() {
+        return tableFields.filter(name => this.headerValue(name));
+    }
+
+    handleCountryChange(e) {
+        this.table.setHeaderFilterValue("properties.city", "");
+        this.table.setHeaderFilterValue("properties.state", "");
+        this.table.setHeaderFilterValue("properties.country", e.target.value);
     }
 
     handleLocationChange(e) {
-        const value = e.target.value;
-        this.selectedLocation = value;
-        this.headerFilters = this.headerFilters.filter(filter => filter.field !== "properties.city");
+        const input = e.target;
+        const value = input.value.trim().toLowerCase();
+        const city = this.visibleCities.find(city => city.toLowerCase() === value);
+        input.value = city ?? (value ? this.selectedLocation : "");
+        this.table.setHeaderFilterValue("properties.city", input.value);
+    }
 
-        if (value) {
-            // This will trigger dataFiltered
-            this.table.setHeaderFilterValue("properties.city", value);
-            this.headerFilters = [...this.headerFilters, {field: "properties.city", type: "=", value: value}];
-            this.zoomToFilteredFeatures();
-        } else {
-            this.table.setHeaderFilterValue("properties.city", "");
-        }
+    clearFilters() {
+        this.showStreetLocations = this.showApproximateLocations = this.showExpiredCourses = true;
+        this.showProposedReviews = this.showAcceptedReviews = true;
+        // Keep the current dataset (review, lines only, etc.) and sorting.
+        this.pendingFilterZoom = this.mapLoaded;
+        this.table.clearHeaderFilter();
     }
 
     get visibleStates() {
@@ -1427,7 +1392,7 @@ export class CoursesView extends LitElement {
         const mapElement = this.renderRoot.querySelector('#map');
         if (mapElement) {
             mapElement.innerHTML = `
-        <div class="alert theme-danger" role="alert">
+        <div class="alert d-block theme-danger" role="alert">
           <h4 class="alert-heading">Error loading map data</h4>
           <p>There was a problem loading the calibration courses data: ${error.message}</p>
           <hr>
@@ -1461,11 +1426,8 @@ export class CoursesView extends LitElement {
         setNonDefaultBoolean('approximate', this.showApproximateLocations);
         setNonDefaultBoolean('expired', this.showExpiredCourses);
 
-        for (const [name, value] of [
-            ['country', this.selectedCountry],
-            ['state', this.selectedState],
-            ['city', this.selectedLocation]
-        ]) {
+        for (const name of [...geography, ...tableFields]) {
+            const value = this.headerValue(name);
             if (value) url.searchParams.set(name, value);
             else url.searchParams.delete(name);
         }
@@ -1562,30 +1524,35 @@ export class CoursesView extends LitElement {
                         <select class="form-control form-control-caret" id="countries-select" .value=${this.selectedCountry} @change=${this.handleCountryChange}>
                             <option value="">All Countries</option>
                             ${map(this.countries, country => html`
-                                <option value=${country}>${COUNTRY_NAMES[country] ?? country}</option>
+                                <option value=${country} ?selected=${this.selectedCountry === country}>${COUNTRY_NAMES[country] ?? country}</option>
                             `)}
                         </select>
                     </div>
 
                     <div class="input-group">
                         <label class="input-group-text" for="states-select">State/Province</label>
-                        <select class="form-control form-control-caret" id="states-select" .value=${this.selectedState} @change=${this.handleStateChange}>
+                        <select class="form-control form-control-caret" id="states-select" .value=${this.selectedState} @change=${e => this.table.setHeaderFilterValue("properties.state", e.target.value)}>
                             <option value="">All States/Provinces</option>
                             ${map(this.visibleStates, state => html`
-                                <option value=${state}>${state}</option>
+                                <option value=${state} ?selected=${this.selectedState === state}>${state}</option>
                             `)}
                         </select>
                     </div>
 
                     <div class="input-group">
                         <label class="input-group-text" for="locations-select">City</label>
-                        <select class="form-control form-control-caret" id="locations-select" .value=${this.selectedLocation} @change=${this.handleLocationChange}>
-                            <option value="">All Cities</option>
-                            ${map(this.visibleCities, city => html`
-                                <option value=${city}>${city}</option>
-                            `)}
-                        </select>
+                        <input class="form-control" type="search" list="course-cities" id="locations-select"
+                               placeholder="All cities" autocomplete="off" .value=${this.selectedLocation}
+                               @change=${this.handleLocationChange}>
+                        <datalist id="course-cities">
+                            ${map(this.visibleCities, city => html`<option value=${city}></option>`)}
+                        </datalist>
                     </div>
+                    <button type="button" class="btn btn-outline theme-secondary" @click=${this.clearFilters}>Clear filters</button>
+                    ${this.extraFilters.length ? html`
+                        <span role="status" class="small">${this.extraFilters.length} additional table
+                            ${this.extraFilters.length === 1 ? 'filter' : 'filters'} active</span>
+                    ` : ''}
 
                     <div class="map-legend" aria-label="Map legend">
                       <span class="map-legend-title">Map key</span>
@@ -1608,7 +1575,7 @@ export class CoursesView extends LitElement {
                 </div>
 
                 ${this.reviewMode ? html`
-                  <div class="alert theme-info py-2 mb-2" role="status">
+                  <div class="alert d-block theme-info py-2 mb-2" role="status">
                     Reviewing ${this.reviewData.filter(feature => feature.properties.role === 'review' && feature.properties.reviewStatus === 'pending').length} proposed candidates and ${this.reviewData.filter(feature => feature.properties.role === 'review' && feature.properties.reviewStatus === 'accepted').length} accepted records:
                     <span class="review-key review-key-original"></span> original precise,
                     <span class="review-key review-key-original-approximate"></span> original approximate,
@@ -1636,7 +1603,8 @@ export class CoursesView extends LitElement {
                     .review-key-expired::before { content:'X'; position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); color:#fff; font-size:7px; font-weight:700; line-height:1; }
                     .review-key-expired.review-key-approximate::before { color:var(--review-color); font-size:9px; }
                     .review-line { display:inline-block; width:22px; border-top:2px dashed #F59E0B; vertical-align:4px; margin-left:.4rem; }
-                    .review-status-filters { display:inline-flex; gap:.35rem; margin-left:.75rem; }
+                    .review-status-filters { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.5rem; }
+                    .review-status-filters button { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:.25rem; white-space:normal; }
                   </style>` : ''}
 
                 <div class="map-table-container">
