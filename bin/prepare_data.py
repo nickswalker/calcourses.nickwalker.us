@@ -4,7 +4,11 @@ from pathlib import Path
 import re
 import json
 import os
+import sys
 from datetime import datetime, timezone
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from measurer_names import canonical_measurers, load_names
 
 
 def extract_url_from_anchor(html_string):
@@ -183,6 +187,7 @@ def tsv_to_geojson(input_file, default_country="US"):
         "type": "FeatureCollection",
         "features": []
     }
+    measurer_aliases, _ = load_names()
 
     with open(input_file, 'r', encoding='utf-8') as tsv_file:
         reader = csv.DictReader(tsv_file, delimiter='\t')
@@ -233,7 +238,7 @@ def tsv_to_geojson(input_file, default_country="US"):
                         "state": row['State'],
                         "courseLength": float(row['Dist'].replace(",", "")),
                         "units": row['Units'].lower(),
-                        "measurer": row['Measurer'],
+                        "measurer": canonical_measurers(row['Measurer'], measurer_aliases),
                         "certificateLink": extract_url_from_anchor(row['Certificate URL']),
                         "approximate": row['Color'] == 'PURPLE',
                         "country": row.get('Country', '').strip() or default_country,

@@ -6,6 +6,8 @@ from pathlib import Path
 from datetime import datetime, timezone
 from collections import defaultdict
 
+from measurer_names import find_undecided_lookalikes, load_names
+
 
 def extract_url_from_anchor(html_string):
     """Extract URL from HTML anchor tag."""
@@ -112,7 +114,17 @@ def is_city_all_caps(city):
     return any(c.isalpha() for c in city) and city == city.upper()
 
 
-def lint_tsv(input_file, output_file, epsilon=10):  # epsilon in meters
+def read_measurer_credits(paths):
+    """Collect the raw Measurer column from every TSV that exists."""
+    credits = []
+    for path in paths:
+        if Path(path).exists():
+            with open(path, 'r', encoding='utf-8') as tsv_file:
+                credits.extend(row['Measurer'] for row in csv.DictReader(tsv_file, delimiter='\t'))
+    return credits
+
+
+def lint_tsv(input_file, output_file, epsilon=10, measurer_credits=()):  # epsilon in meters
     """
     Lint the TSV file and write results to a text file:
     1. Find all courses with empty certificate links
@@ -122,6 +134,7 @@ def lint_tsv(input_file, output_file, epsilon=10):  # epsilon in meters
     5. List all courses where Color is 'PURPLE' (approximate location)
     6. Find all courses with duplicate certificate links
     7. Find all courses with a City in ALL CAPS
+    8. Find similar measurer names not yet covered by data/measurer_names.json
     """
     courses = []
     empty_cert_links = []
@@ -285,6 +298,14 @@ def lint_tsv(input_file, output_file, epsilon=10):  # epsilon in meters
         else:
             f.write("No courses with city in ALL CAPS found.\n")
 
+        f.write("\n=== SIMILAR MEASURER NAMES TO REVIEW ===\n")
+        lookalikes = find_undecided_lookalikes(measurer_credits, *load_names())
+        if lookalikes:
+            for name1, count1, name2, count2 in lookalikes:
+                f.write(f"{name1} ({count1})\t{name2} ({count2})\n")
+        else:
+            f.write("No unreviewed similar measurer names found.\n")
+
 
     print(f"Report written to {output_file}")
 
@@ -300,7 +321,8 @@ def main():
         print(f"Error: Input file '{input_file}' not found.")
         return
 
-    lint_tsv(input_file, output_file, epsilon=10)
+    credits = read_measurer_credits([input_file, data_dir / "acroad_calibration_courses.tsv"])
+    lint_tsv(input_file, output_file, epsilon=10, measurer_credits=credits)
 
 
 if __name__ == "__main__":

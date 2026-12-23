@@ -1,0 +1,38 @@
+{
+  "aliases": {
+    "Bernard Conway": ["Bernie Conway"],
+    "Chris Bernier": ["Christopher Bernier"],
+    "Chris Hanson": ["Christopher Hanson"],
+    "Christopher Moling": ["Chris Moling"],
+    "Donald Weyer": ["Donald J. Weyer"],
+    "Douglas Hamilton": ["Doug Hamilton"],
+    "Douglas Loeffler": ["Doug Loeffler"],
+    "Emile-Anne Ladubec": ["Emile Ladubec"],
+    "James Burnett": ["Jim Burnett"],
+    "Jean-François Veilleux": ["Jean-Francois Veilleux"],
+    "Jeff Vince": ["Jeff Vance"],
+    "Kathy Turner": ["Kathy Turler"],
+    "Kevin P Lucas": ["Kevin Lucas"],
+    "Kyle Taugher": ["Kyle Ttaugerr"],
+    "Lily Riherd": ["Lilly Riherd"],
+    "Marie-Hélène Paquette": ["Marie-Hélen Paquette"],
+    "Matt Slocum": ["Matthew Slocum"],
+    "Michael Chodnicki": ["Mike Chodnicki"],
+    "Michael Neri": ["Mike Neri"],
+    "Mitchel Hudson": ["Mitch Hudson"],
+    "Patrick Riddell": ["Patrick Riddel"],
+    "Perry Abriel": ["Perry B. Abriel"],
+    "Ralph Bohnet": ["Ralph Bonet"],
+    "Ramesh Kanjilimadhom": ["Ramesh Kanjilmadhom"],
+    "Randy Brown": ["Randal Brown"],
+    "Rob French": ["Roberts French"],
+    "Ronald Pate": ["Ron Pate"],
+    "Rudolph Simon": ["Rudolph Siimon"],
+    "Todd E. Byers": ["Todd Byers"],
+    "Tom Reagan": ["Thomas Reagan"],
+    "Tom Riegel": ["Tom Reigel"]
+  },
+  "distinct": [
+    ["Ken Young", "Kevin Young"]
+  ]
+}
