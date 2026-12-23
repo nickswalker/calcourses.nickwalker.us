@@ -7,12 +7,19 @@ export class FrameControl {
 
         this.container.innerHTML = `
       <div class="tools-box">
-        <button>
-          <span class="maplibregl-ctrl-icon" aria-hidden="true" title="Zoom to fit"></span>
+        <button type="button" title="Zoom to filtered courses" aria-label="Zoom to filtered courses">
+          <span class="maplibregl-ctrl-icon" aria-hidden="true"></span>
         </button>
       </div>
     `;
-        this.container.querySelector("span").style.backgroundImage = "url('data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgdmlld0JveD0iMCAwIDMwIDMwIj4KICA8ZGVmcz4KICAgIDxzdHlsZT4KICAgICAgLmNscy0xIHsKICAgICAgICBmaWxsOiAjMzMzOwogICAgICAgIHN0cm9rZS13aWR0aDogMHB4OwogICAgICB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0xOCw4aDNjLjYsMCwxLC40LDEsMXYzYzAsLjYuNCwxLDEsMWgxYy42LDAsMS0uNCwxLTF2LTZjMC0uNi0uNC0xLTEtMWgtNmMtLjYsMC0xLC40LTEsMXYxYzAsLjYuNCwxLDEsMVoiLz4KICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik04LDEydi0zYzAtLjYuNC0xLDEtMWgzYy42LDAsMS0uNCwxLTF2LTFjMC0uNi0uNC0xLTEtMWgtNmMtLjYsMC0xLC40LTEsMXY2YzAsLjYuNCwxLDEsMWgxYy42LDAsMS0uNCwxLTFaIi8+CiAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjIsMTh2M2MwLC42LS40LDEtMSwxaC0zYy0uNiwwLTEsLjQtMSwxdjFjMCwuNi40LDEsMSwxaDZjLjYsMCwxLS40LDEtMXYtNmMwLS42LS40LTEtMS0xaC0xYy0uNiwwLTEsLjQtMSwxWiIvPgogIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEyLDIyaC0zYy0uNiwwLTEtLjQtMS0xdi0zYzAtLjYtLjQtMS0xLTFoLTFjLS42LDAtMSwuNC0xLDF2NmMwLC42LjQsMSwxLDFoNmMuNiwwLDEtLjQsMS0xdi0xYzAtLjYtLjQtMS0xLTFaIi8+Cjwvc3ZnPg==')";
+        // Magnifier over course points, to stay distinct from the fullscreen control's corners
+        const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30">
+            <g fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round">
+                <circle cx="13.5" cy="13.5" r="7.8"/><path d="M19.5 19.5 24.5 24.5"/>
+            </g>
+            <g fill="#333"><circle cx="11" cy="12" r="1.7"/><circle cx="16" cy="11.5" r="1.7"/><circle cx="13.8" cy="16.3" r="1.7"/></g>
+        </svg>`;
+        this.container.querySelector("span").style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(icon)}")`;
         return this.container;
     }
 

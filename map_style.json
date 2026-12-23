@@ -21,7 +21,10 @@
       },
       "cluster": true,
       "clusterMaxZoom": 18,
-      "clusterRadius": 8
+      "clusterRadius": 8,
+      "clusterProperties": {
+        "active": ["+", ["case", ["get", "expired"], 0, 1]]
+      }
     },
     "course-points-overview": {
       "type": "geojson",
@@ -6995,7 +6998,7 @@
         "visibility": "visible"
       },
       "paint": {
-        "line-color": "#AB2129",
+        "line-color": ["case", ["get", "expired"], "#767676", "#AB2129"],
         "line-width": [
           "interpolate",
           ["linear"],
@@ -7014,37 +7017,38 @@
       "minzoom": 12
     },
     {
-      "id": "overview-point",
+      "id": "overview-point-expired",
       "type": "circle",
       "source": "course-points-overview",
+      "filter": ["==", ["get", "expired"], true],
       "paint": {
         "circle-color": [
           "case",
           ["get", "approximate"], "rgba(0, 0, 0, 0)",
-          "#AB2129"
+          "#767676"
         ],
         "circle-radius": [
           "interpolate",
           ["linear"],
           ["zoom"],
           2, 1,
-          3, 2.5,
-          10, 4
+          3, 1.75,
+          10, 3
         ],
         "circle-opacity": [
           "interpolate",
           ["linear"],
           ["zoom"],
-          2, 0.55,
+          2, 0.7,
           10, 0.8
         ],
         "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#AB2129",
+        "circle-stroke-color": "#767676",
         "circle-stroke-opacity": [
           "interpolate",
           ["linear"],
           ["zoom"],
-          2, 0.55,
+          2, 0.7,
           10, 0.8
         ]
       },
@@ -7064,16 +7068,54 @@
           "interpolate",
           ["linear"],
           ["zoom"],
-          2, 5,
-          6, 7,
-          10, 12
+          2, 3.5,
+          6, 5.5,
+          10, 9
         ]
       },
       "paint": {
         "text-color": [
           "case",
-          ["get", "approximate"], "#AB2129",
+          ["get", "approximate"], "#767676",
           "#FFFFFF"
+        ]
+      },
+      "maxzoom": 10
+    },
+    {
+      "id": "overview-point",
+      "type": "circle",
+      "source": "course-points-overview",
+      "filter": ["!=", ["get", "expired"], true],
+      "paint": {
+        "circle-color": [
+          "case",
+          ["get", "approximate"], "rgba(0, 0, 0, 0)",
+          "#AB2129"
+        ],
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          2, 2,
+          3, 3,
+          10, 4
+        ],
+        "circle-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          2, 0.7,
+          10, 0.8
+        ],
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": "#AB2129",
+        "circle-stroke-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          2, 0.7,
+          10, 0.8
         ]
       },
       "maxzoom": 10
@@ -7084,7 +7126,7 @@
       "source": "course-points",
       "filter": ["has", "point_count"],
       "paint": {
-        "circle-color": "#AB2129",
+        "circle-color": ["case", ["==", ["get", "active"], 0], "#767676", "#AB2129"],
         "circle-radius": [
           "interpolate",
           ["linear"],
@@ -7123,7 +7165,7 @@
         "circle-color": [
           "case",
           ["get", "approximate"], "rgba(0, 0, 0, 0)",
-          "#AB2129"
+          ["case", ["get", "expired"], "#767676", "#AB2129"]
         ],
         "circle-radius": [
           "interpolate",
@@ -7134,7 +7176,7 @@
           25, 8
         ],
         "circle-stroke-width": 2,
-        "circle-stroke-color": "#AB2129"
+        "circle-stroke-color": ["case", ["get", "expired"], "#767676", "#AB2129"]
       },
       "minzoom": 10
     },
@@ -7163,7 +7205,7 @@
       "paint": {
         "text-color": [
           "case",
-          ["get", "approximate"], "#AB2129",
+          ["get", "approximate"], "#767676",
           "#FFFFFF"
         ]
       },
@@ -7189,7 +7231,7 @@
         "text-size": 12
       },
       "paint": {
-        "text-color": "#78171c",
+        "text-color": ["case", ["get", "expired"], "#595959", "#78171c"],
         "text-halo-color": "white",
         "text-halo-width": 1,
         "text-opacity": ["case", ["get", "expired"], 0.85, 1.0]

@@ -72,7 +72,7 @@
           height: 600px;
           border-radius: 6px;
       }
-      .course-circle,.course-circle-outline, .course-expired, .course-expired-approximate {
+      .course-circle, .course-circle-outline, .course-expired {
           display: inline-block;
           position: relative;
           width: 20px;
@@ -89,13 +89,9 @@
           background-color: #AB2129;
       }
       .course-expired {
-          background-color: #AB2129;
+          background-color: #767676;
       }
-      .course-expired-approximate {
-          border: 2px solid #AB2129;
-      }
-
-      .course-expired-approximate::before, .course-expired::before {
+      .course-expired::before {
           content: 'X';
           position: absolute;
           top: 50%;
@@ -105,9 +101,6 @@
           font-size: 14px;
           font-weight: bold;
           line-height: 1;
-      }
-      .course-expired-approximate::before {
-          color: #AB2129;
       }
       .maplibregl-popup {
           max-width: 300px;
@@ -174,7 +167,7 @@
             coursesurl="data/calibration_courses.geojson" courselinesurl="data/calibration_course_lines.geojson"
             reviewurl="data/location_review.geojson"
             styleurl="map_style.json"
-            initialcenter="[-98.5, 39.8]">
+            initialbounds="[[-128, 24], [-60, 55]]">
     </courses-view>
 
     <section class="container bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="instructions-heading">

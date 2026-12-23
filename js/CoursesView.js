@@ -337,7 +337,7 @@ export class CoursesView extends LitElement {
         courseLinesUrl: {type: String},
         reviewUrl: {type: String},
         styleUrl: {type: String},
-        initialCenter: {type: Array},
+        initialBounds: {type: Array},
         calibrationCourses: {type: Array, state: true},
         filteredCourses: {type: Array, state: true},
         countries: {type: Array, state: true},
@@ -630,6 +630,14 @@ export class CoursesView extends LitElement {
             course.properties.hasLine = coursesWithLines.has(properties.certificateId);
         }
 
+        // Lets the map style draw expired lines like expired points
+        const expiredIds = new Set(this.calibrationCourses
+            .filter(course => course.properties.expired)
+            .map(course => course.properties.certificateId));
+        for (const line of this.calibrationCourseLines) {
+            line.properties.expired = expiredIds.has(line.properties.certificateId);
+        }
+
         this.countries = [...countriesSet].sort((a, b) =>
             (COUNTRY_NAMES[a] ?? a).localeCompare(COUNTRY_NAMES[b] ?? b));
         this.states = [...statesSet].sort((a, b) =>
@@ -641,19 +649,17 @@ export class CoursesView extends LitElement {
 
     initializeMap() {
         // Get saved map state or use defaults
-        const center = sessionStorage.getItem('mapCenter')
-            ? JSON.parse(sessionStorage.getItem('mapCenter'))
-            : this.initialCenter;
-
-        const zoom = Number(sessionStorage.getItem('mapZoom')) || 2;
+        const savedCenter = JSON.parse(sessionStorage.getItem('mapCenter'));
+        const view = savedCenter
+            ? {center: savedCenter, zoom: Number(sessionStorage.getItem('mapZoom')) || 2}
+            : {bounds: this.initialBounds};
         const pitch = Number(sessionStorage.getItem('mapPitch')) || 0;
         const bearing = Number(sessionStorage.getItem('mapBearing')) || 0;
 
         this.map = new maplibregl.Map({
             container: this.querySelector('#map'),
             style: this.styleUrl,
-            center,
-            zoom,
+            ...view,
             pitch,
             bearing,
             maxZoom: 18
@@ -724,7 +730,7 @@ export class CoursesView extends LitElement {
                 maxWidth: '320px'
             });
 
-            const pointLayerIds = ['overview-point', 'unclustered-point'];
+            const pointLayerIds = ['overview-point', 'overview-point-expired', 'unclustered-point'];
 
             this.map.addSource('location-review', {
                 type: 'geojson',
@@ -877,11 +883,10 @@ export class CoursesView extends LitElement {
                 this.openCourse = clickedId;
             };
 
-            pointLayerIds.forEach(layerId => {
-                this.map.on('mouseenter', layerId, showPointPopup);
-                this.map.on('mouseleave', layerId, hidePointPopup);
-                this.map.on('click', layerId, pinPointPopup);
-            });
+            // Listening to the layers together makes the topmost point win where they overlap
+            this.map.on('mouseenter', pointLayerIds, showPointPopup);
+            this.map.on('mouseleave', pointLayerIds, hidePointPopup);
+            this.map.on('click', pointLayerIds, pinPointPopup);
 
             // Handle cluster clicks
             this.map.on('click', 'clusters', (e) => {
