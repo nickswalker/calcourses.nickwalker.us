@@ -38,32 +38,41 @@ import {CoordinateOverlayControl} from "./CoordinateOverlayControl.js";
 /**
  * Convert a map feature to HTML description for the popup
  */
-function featureToDescription(feature, line) {
+function featureToDescription(feature, line, {heading = true} = {}) {
     const properties = feature.properties;
-    let expiredText = ""
-    if (properties.expired) {
-        expiredText = "(Expired)";
-    }
+    const [lng, lat] = feature.geometry.coordinates;
+    const endpoints = line
+        ? [line.geometry.coordinates[0], line.geometry.coordinates.at(-1)]
+            .map(([lng, lat]) => `${lat.toFixed(6)}, ${lng.toFixed(6)}`)
+        : [];
     return `
-<h6 class="float-end">${properties.courseLength}${properties.units}</h6>
-    <h5 class="lh-1">${properties.name} <span class="fg-2"> ${expiredText}</span></h5>
-    
-    <div class="lh-1 d-flex flex-column gap-1">
-      <a href="${properties.certificateLink}" target="_blank" data-goatcounter-click="ext-cert-${properties.certificateId}">${properties.certificateId}</a>
-      ${properties.city}, ${properties.state}<br>
-      Measurer: ${properties.measurer}<br>
-      ${line ? `Coords: <br>${line.geometry.coordinates[0][1].toPrecision(9)}, ${line.geometry.coordinates[0][0].toPrecision(9)}<br>${line.geometry.coordinates[1][1].toPrecision(9)}, ${line.geometry.coordinates[1][0].toPrecision(9)} <br>` : ''}
-      <div class="d-flex flex-row gap-2">
-      ${properties.approximate ? "<span class='fg-danger'>Location Approximate</span>" :
-            `<a href="https://www.google.com/maps/place/${feature.geometry.coordinates[1]},${feature.geometry.coordinates[0]}">
-        Google Maps
-      </a>
-      <a href="https://www.google.com/maps/dir/?api=1&destination=${feature.geometry.coordinates[1]},${feature.geometry.coordinates[0]}&travelmode=driving">
-        Directions
-      </a>`
-    }
-     </div>
-     </div>
+    ${heading ? `
+      <h5 class="lh-1 mb-2 pe-3">${escapeHtml(properties.name)}</h5>
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <strong>${properties.courseLength} ${properties.units}</strong>
+        ${properties.expired
+            ? '<span class="badge badge-subtle theme-secondary">Expired</span>'
+            : '<span class="badge badge-subtle theme-success">Active</span>'}
+      </div>` : ''}
+      <dl class="course-facts">
+        <dt>Certificate</dt>
+        <dd><a href="${escapeHtml(properties.certificateLink)}" target="_blank" data-goatcounter-click="ext-cert-${escapeHtml(properties.certificateId)}">${escapeHtml(properties.certificateId)}</a></dd>
+        <dt>Location</dt><dd>${escapeHtml(formatPlace(properties))}</dd>
+        <dt>Measurer</dt><dd>${escapeHtml(properties.measurer)}</dd>
+        ${properties.year ? `
+        <dt>Certified</dt>
+        <dd>${properties.year}, ${properties.expired ? 'expired' : 'expires'} ${properties.expiresYear}</dd>` : ''}
+        ${line ? `
+        <dt>Endpoints<br>
+          <button type="button" class="course-copy" data-copy="${endpoints.join('\n')}" title="Copy endpoint coordinates">Copy</button></dt>
+        <dd>${endpoints.join('<br>')}</dd>` : ''}
+      </dl>
+      ${properties.approximate
+        ? '<span class="badge badge-subtle theme-warning">Approximate location</span> <span class="fg-2 small">See the certificate for the exact spot.</span>'
+        : `<div class="d-flex gap-2">
+        <a class="btn btn-sm btn-solid theme-primary" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving">Directions</a>
+        <a class="btn btn-sm btn-outline theme-secondary" target="_blank" href="https://www.google.com/maps/place/${lat},${lng}">Google Maps</a>
+      </div>`}
   `;
 }
 
@@ -77,15 +86,72 @@ const COUNTRY_NAMES = {
     AW: "Aruba",
     BS: "Bahamas",
     BM: "Bermuda",
+    CR: "Costa Rica",
+    DO: "Dominican Republic",
     IN: "India",
     JM: "Jamaica",
     KR: "South Korea"
 };
 
+const REGION_NAMES = {
+    AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado",
+    CT: "Connecticut", DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia",
+    HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas",
+    KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts",
+    MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana",
+    NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico",
+    NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma",
+    OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina",
+    SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
+    VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+    AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick",
+    NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories",
+    NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec",
+    SK: "Saskatchewan", YT: "Yukon"
+};
+
+// Athletics Canada also certifies courses abroad. The data has no state for these, and
+// lists some of them under Canada, but the certificate prefix identifies the country.
+const FOREIGN_CERTIFICATE_COUNTRIES = {ARU: "AW", BAH: "BS", CRC: "CR", DOM: "DO"};
+
+// Courses outside the US and Canada go by country
+function regionName(state, country) {
+    return REGION_NAMES[state] ?? COUNTRY_NAMES[country] ?? (state || country || 'Other');
+}
+
+function formatPlace({city, state, country}) {
+    if (state) return `${city}, ${state}`;
+    const countryName = COUNTRY_NAMES[country];
+    return !countryName || city.includes(countryName) ? city : `${city}, ${countryName}`;
+}
+
+// Matches the breakpoint in the styles below
+const phoneQuery = window.matchMedia('(width < 576px)');
+const phoneHiddenColumns = ['Certificate', 'Measurer', 'Issued', 'Actions'];
+
 function escapeHtml(value) {
     const element = document.createElement('div');
     element.textContent = value ?? '';
-    return element.innerHTML;
+    // Quotes matter too, since some values are used inside attributes
+    return element.innerHTML.replaceAll('"', '&quot;');
+}
+
+/**
+ * Compact list for courses that share a location. Each entry expands to its full description.
+ */
+function courseListToDescription(features, lines) {
+    const items = features.map((feature, index) => {
+        const {name, courseLength, units, year, expired} = feature.properties;
+        const facts = [`${courseLength}${units}`, year, expired ? 'Expired' : 'Active'].filter(Boolean);
+        return `
+      <details>
+        <summary>${escapeHtml(name)}<br><span class="fg-2 small">${facts.join(' · ')}</span></summary>
+        <div class="course-list-details">${featureToDescription(feature, lines[index], {heading: false})}</div>
+      </details>`;
+    });
+    return `
+    <h5 class="lh-1">${features.length} courses here</h5>
+    <div class="course-list" tabindex="0" role="group" aria-label="Courses at this location">${items.join('')}</div>`;
 }
 
  function formatDisplacement(distanceMeters) {
@@ -145,6 +211,73 @@ export class CoursesView extends LitElement {
             overflow-y: auto;
         }
 
+        /* Short enough to fit above or below a point in the middle of the 600px map */
+        .course-list {
+            max-height: min(35vh, 220px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .course-list details {
+            padding: .4rem 0;
+            border-top: 1px solid var(--bs-border-color);
+        }
+
+        .course-list summary {
+            cursor: pointer;
+            line-height: 1.2;
+        }
+
+        .course-list-details {
+            padding: .5rem 0 .25rem .75rem;
+        }
+
+        /* With the popup's padding and tip, fits above or below a point centered in the map */
+        .maplibregl-popup-content > .course-popup {
+            max-height: 262px;
+            overflow-y: auto;
+        }
+
+        .course-facts {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: .15rem .6rem;
+            margin: 0 0 .5rem;
+            font-size: .875rem;
+            line-height: 1.25;
+        }
+
+        .course-facts dt {
+            font-weight: normal;
+            color: var(--bs-fg-2);
+        }
+
+        .course-facts dd {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .course-copy {
+            padding: 0;
+            border: 0;
+            background: none;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        /* City and state are filtered with the controls above the map. The inputs stay in
+           the DOM because those controls work through Tabulator's header filters. */
+        #courses-table .tabulator-col:is([tabulator-field="properties.city"], [tabulator-field="properties.state"]) .tabulator-header-filter {
+            display: none;
+        }
+
+        #courses-table .tabulator-row.tabulator-selected,
+        #courses-table .tabulator-row.tabulator-selected:hover {
+            background-color: #f6dcdd;
+            color: inherit;
+            box-shadow: inset 4px 0 #AB2129;
+        }
+
         .filter-bar > .input-group {
             width: auto;
             flex: 1 1 15rem;
@@ -186,6 +319,14 @@ export class CoursesView extends LitElement {
             .filter-bar, #map, #courses-table {
                 border-radius: 0;
                 border-inline: 0;
+            }
+
+            #courses-table {
+                font-size: .875rem;
+            }
+
+            .expired-year {
+                display: none;
             }
         }
 
@@ -244,7 +385,7 @@ export class CoursesView extends LitElement {
         this.headerFilters = [];
         this.filteredCourses = [];
         this.sorts = [{column: "properties.city", dir: "asc"},
-            {column: "properties.state", dir: "asc"}];
+            {column: "properties.region", dir: "asc"}];
         this.locations = [];
         this.mapLoaded = false;
         this.openCourse = undefined;
@@ -283,8 +424,10 @@ export class CoursesView extends LitElement {
         this.linesOnly = urlParams.get('linesOnly') === 'true';
 
         const savedSorts = JSON.parse(sessionStorage.getItem('tableSorts'));
-        if (savedSorts) {
-            this.sorts = savedSorts;
+        // Older sessions saved sorts without a column, which can't be restored
+        const validSorts = savedSorts?.filter(sort => sort.column) ?? [];
+        if (validSorts.length) {
+            this.sorts = validSorts;
         }
         const savedFilters = JSON.parse(sessionStorage.getItem('tableFilters'));
         if (savedFilters) {
@@ -343,8 +486,16 @@ export class CoursesView extends LitElement {
         this.initializeMap();
         this.initializeTable();
         Promise.all([this.tableLoadingPromise, this.dataLoadingPromise]).then(() => {
-            this.table.replaceData(this.calibrationCourses)
+            return this.table.replaceData(this.calibrationCourses)
+        }).then(() => {
+            this.tableReady = true;
+            this.selectOpenCourseRow();
         })
+        this.querySelector('#map').addEventListener('click', e => {
+            const button = e.target.closest('[data-copy]');
+            if (button) this.copyFromButton(button);
+        });
+        phoneQuery.addEventListener('change', () => this.updateColumnVisibility());
         Promise.all([this.mapLoadingPromise, this.tableLoadingPromise, this.dataLoadingPromise]).then(() => {
           this.matchMapToTableData(this.table.getRows("active"))
         })
@@ -426,6 +577,11 @@ export class CoursesView extends LitElement {
         for (const [id, course] of Object.entries(this.calibrationCourses)) {
             // Extract state and location information for dropdowns
             const properties = course.properties;
+            if (!properties.state) {
+                const prefix = properties.certificateId.split('-')[0];
+                properties.country = FOREIGN_CERTIFICATE_COUNTRIES[prefix] ?? properties.country;
+            }
+            properties.region = regionName(properties.state, properties.country);
             if (properties.country) {
                 countriesSet.add(properties.country);
             }
@@ -464,7 +620,8 @@ export class CoursesView extends LitElement {
             }
             if (courseYear != null) {
                 course.properties.year = courseYear;
-                course.properties.expired = currentYear > (properties.expires ?? courseYear + 10);
+                course.properties.expiresYear = properties.expires ?? courseYear + 10;
+                course.properties.expired = currentYear > course.properties.expiresYear;
             }
             course.properties.courseLengthMeters = course.properties.courseLength
             if (course.properties.units === "ft") {
@@ -473,8 +630,10 @@ export class CoursesView extends LitElement {
             course.properties.hasLine = coursesWithLines.has(properties.certificateId);
         }
 
-        this.countries = [...countriesSet].sort();
-        this.states = [...statesSet].sort();
+        this.countries = [...countriesSet].sort((a, b) =>
+            (COUNTRY_NAMES[a] ?? a).localeCompare(COUNTRY_NAMES[b] ?? b));
+        this.states = [...statesSet].sort((a, b) =>
+            regionName(a, stateCountry[a]).localeCompare(regionName(b, stateCountry[b])));
         this.stateCountry = stateCountry;
         this.cityStates = cityStates;
         this.locations = [...locationsSet].sort();
@@ -548,7 +707,7 @@ export class CoursesView extends LitElement {
                 className: 'course-popup',
                 focusAfterOpen: false,
                 offset: 12,
-                anchor: 'left'
+                maxWidth: '280px'
             });
             this.popup.on("close", () => {
                 this.openCourse = undefined;
@@ -713,18 +872,9 @@ export class CoursesView extends LitElement {
                 if (this.isMeasuring()) return;
                 const clickedId = e.features[0].properties.certificateId;
                 if (this.openCourse === clickedId) return;
+                // updated() opens the popup. The point is already in view, so leave the camera alone.
+                this.keepCameraForCourse = clickedId;
                 this.openCourse = clickedId;
-                const coordinates = e.features[0].geometry.coordinates.slice();
-                const popupNode = document.createElement('div');
-                popupNode.className = 'course-popup';
-                const description = featureToDescription(e.features[0]);
-                popupNode.innerHTML = description;
-                this.popup
-                    .setLngLat(coordinates)
-                    .setDOMContent(popupNode)
-                if (!this.popup.isOpen()) {
-                    this.popup.addTo(this.map)
-                }
             };
 
             pointLayerIds.forEach(layerId => {
@@ -753,25 +903,17 @@ export class CoursesView extends LitElement {
                     if (clusterExpansionZoom <= this.map.getMaxZoom()) {
                         return
                     }
-                    coursesSource.getClusterLeaves(clusterId).then((leaves) => {
+                    // The default limit is 10 leaves
+                    coursesSource.getClusterLeaves(clusterId, features[0].properties.point_count, 0).then((leaves) => {
                         const coordinates = features[0].geometry.coordinates;
 
                         leaves = leaves.sort((a, b) => b.properties.year - a.properties.year)
                         const courseLines = leaves.map(leave => {
                             return this.calibrationCourseLines.find(line => line.properties.certificateId === leave.properties.certificateId);
                         });
-                        // Zip and iterate over the two arrays
-                        let description = leaves.map((leave, index) => {
-                            const line = courseLines[index];
-                            return featureToDescription(leave, line);
-                        });
-
-
-                        description = description.reduce((a, b) => a + "<hr/>" + b);
                         const popupNode = document.createElement('div');
                         popupNode.className = 'course-popup';
-                        popupNode.innerHTML = description;
-
+                        popupNode.innerHTML = courseListToDescription(leaves, courseLines);
 
                         this.popup
                             .setLngLat(coordinates)
@@ -881,6 +1023,13 @@ export class CoursesView extends LitElement {
     }
 
     initializeTable() {
+        // Tabulator ellipsizes overflowing cells; the title keeps the full value available
+        const truncatedText = cell => {
+            const text = escapeHtml(cell.getValue());
+            return `<span title="${text}">${text}</span>`;
+        };
+        const phone = phoneQuery.matches;
+        // Widths are explicit because Tabulator only measures the rows it has rendered so far
         this.table = new Tabulator(this.tableContainer, {
             index: "properties.certificateId",
             data: [],
@@ -890,18 +1039,20 @@ export class CoursesView extends LitElement {
             layout: "fitDataStretch",
             paginationSizeSelector: [10, 15, 25, 50, 100],
             placeholder: "No Data Available",
-            groupBy: this.reviewMode ? undefined : "properties.state", // Group by state, except when reviewing proposals
+            groupBy: this.reviewMode ? undefined : "properties.region", // Group by state, except when reviewing proposals
             groupHeader: function (value, count) {
-                return value + " <span class='fg-2'>(" + count + " courses)</span>";
+                return `${escapeHtml(value)} <span class="fg-2">(${count} ${count === 1 ? 'course' : 'courses'})</span>`;
             },
             groupToggleElement: "header",
             initialSort: this.sorts,
             initialFilter: this.filters,
             initialHeaderFilter: this.headerFilters,
-            footerElement: "<footer class='tabulator-footer fg-2 fw-normal'><span id='course-count'></span> courses, <span id='after-filter-count'></span> after filters</footer>",
+            footerElement: "<footer class='tabulator-footer fg-2 fw-normal'><span>Showing <span id='after-filter-count'></span> of <span id='course-count'></span> courses</span></footer>",
             columns: [
                 {
                     title: "Certificate",
+                    width: 165,
+                    visible: !phone,
                     field: "properties.certificateId",
                     sorter: "string",
                     headerSort: true,
@@ -920,11 +1071,10 @@ export class CoursesView extends LitElement {
                     headerSort: false,
                     headerFilter: true,
                     formatter: function (cell) {
-                        const data = cell.getRow().getData();
-                        if (data.properties.expired) {
-                            return data.properties.nameAbbreviated + " <span class='fg-2'>(Expired)</span>";
-                        } else return `<span title="${data.properties.name}">${data.properties.nameAbbreviated}</span>`;
-                    }
+                        const {name, nameAbbreviated} = cell.getRow().getData().properties;
+                        return `<span title="${escapeHtml(name)}">${escapeHtml(nameAbbreviated)}</span>`;
+                    },
+                    width: phone ? 116 : 225
                 },
                 ...(this.reviewMode ? [{
                     title: "Status",
@@ -991,18 +1141,21 @@ export class CoursesView extends LitElement {
                     ) ? "Yes" : ""
                 }] : []),
                 {
-                    title: "City", field: "properties.city", headerSort: false,
-                    headerFilter: "list", headerFilterFunc: "=", headerFilterPlaceholder: "All cities",
-                    headerFilterParams: {
-                        valuesLookup: () => this.visibleCities, clearable: true,
-                        autocomplete: true, listOnEmpty: true, allowEmpty: true
-                    }
+                    title: "City", field: "properties.city", headerSort: false, width: phone ? 90 : 160,
+                    formatter: truncatedText,
+                    headerFilter: true, headerFilterFunc: "="
                 },
                 {
                     title: "State/Province", field: "properties.state", headerSort: false,
-                    headerFilter: "list", headerFilterFunc: "=", headerFilterPlaceholder: "All",
-                    headerFilterParams: {valuesLookup: () => this.visibleStates, clearable: true}
+                    headerFilter: true, headerFilterFunc: "=",
+                    visible: this.reviewMode // otherwise shown by the group headings
                 },
+                {
+                    title: "Region",
+                    field: "properties.region",
+                    sorter: "string",
+                    visible: false
+                }, // just for grouping and sorting
                 {
                     title: "Country",
                     field: "properties.country",
@@ -1015,7 +1168,7 @@ export class CoursesView extends LitElement {
                 {
                     title: "Length",
                     field: "properties.courseLengthMeters",
-                    sorter: "string",
+                    sorter: "number",
                     headerSort: true,
                     formatter: function (cell) {
                         const data = cell.getRow().getData()
@@ -1024,10 +1177,23 @@ export class CoursesView extends LitElement {
                 },
                 {
                     title: "Measurer",
+                    visible: !phone,
                     field: "properties.measurer",
                     sorter: "string",
+                    width: 180,
+                    formatter: truncatedText,
                     headerSort: true,
                     headerFilter: true
+                },
+                {
+                    title: "Expires",
+                    minWidth: phone ? 100 : 115,
+                    field: "properties.expiresYear",
+                    sorter: "number",
+                    headerSort: true,
+                    formatter: cell => cell.getRow().getData().properties.expired
+                        ? `<span class="fg-2">Expired<span class="expired-year"> ${cell.getValue()}</span></span>`
+                        : cell.getValue() ?? ''
                 },
                 {
                     title: "Expired",
@@ -1052,15 +1218,17 @@ export class CoursesView extends LitElement {
                     visible: false
                 }, // query-param filter only
                 {
-                    title: "Year",
+                    title: "Issued",
                     field: "properties.year",
                     sorter: "string",
                     headerSort: true,
                     headerFilter: true,
-                    visible: true
+                    visible: !phone
                 },
                 {
                     title: "Actions",
+                    minWidth: 145,
+                    visible: !phone,
                     formatter: function (cell) {
                         const data = cell.getRow().getData();
                         if (data.properties.approximate) {
@@ -1085,6 +1253,8 @@ export class CoursesView extends LitElement {
 
         // Handle row clicks to fly map to location
         this.table.on("rowClick", (e, row) => {
+            if (e.target.closest('a')) return; // Let certificate and map links just be links
+            this.map.getContainer().scrollIntoView({behavior: 'smooth', block: 'nearest'});
             const rowData = row.getData();
             const center = rowData.geometry.coordinates;
             this.openCourse = rowData.properties.certificateId;
@@ -1097,8 +1267,8 @@ export class CoursesView extends LitElement {
 
         // Update map when table is filtered
         this.table.on("dataFiltered", (filters, rows) => {
-            this.table.footerManager.element.querySelector("#course-count").innerText = this.table.getData().length;
-            this.table.footerManager.element.querySelector("#after-filter-count").innerText = rows.length
+            this.table.footerManager.element.querySelector("#course-count").innerText = this.table.getData().length.toLocaleString();
+            this.table.footerManager.element.querySelector("#after-filter-count").innerText = rows.length.toLocaleString();
             this.scheduleMapToTableData()
 
             const activeHeaderFilters = this.table.getHeaderFilters();
@@ -1123,9 +1293,11 @@ export class CoursesView extends LitElement {
         });
 
         this.table.on('dataSorted', (sorters) => {
-            sessionStorage.setItem('tableSorts', JSON.stringify(this.sorts.map(value => {
-                return {dir: value.dir, params: value.params}
-            })));
+            // Review-only columns share one field, so their sorts can't be told apart when restored
+            if (this.reviewMode) return;
+            sessionStorage.setItem('tableSorts', JSON.stringify(
+                sorters.map(({field, dir}) => ({column: field, dir}))
+            ));
         });
 
         this.table.on("tableBuilt", () => {
@@ -1145,6 +1317,35 @@ export class CoursesView extends LitElement {
 
             this.tableLoadingResolve(true);
         })
+    }
+
+    updateColumnVisibility() {
+        for (const column of this.table.getColumns()) {
+            if (!phoneHiddenColumns.includes(column.getDefinition().title)) continue;
+            if (phoneQuery.matches) column.hide();
+            else column.show();
+        }
+    }
+
+    selectOpenCourseRow() {
+        if (!this.tableReady) return;
+        this.table.deselectRow();
+        const row = this.openCourse && this.table.getRows("active").find(row =>
+            row.getData().properties.certificateId === this.openCourse);
+        if (!row) return;
+        row.select();
+        // Rejects when the row's group is collapsed, which is fine
+        this.table.scrollToRow(row, "center", false).catch(() => {});
+    }
+
+    async copyFromButton(button) {
+        try {
+            await navigator.clipboard.writeText(button.dataset.copy);
+            button.textContent = 'Copied';
+        } catch {
+            button.textContent = 'Failed';
+        }
+        setTimeout(() => button.textContent = 'Copy', 2000);
     }
 
     matchMapToTableData(rows) {
@@ -1378,7 +1579,7 @@ export class CoursesView extends LitElement {
         );
     }
 
-    openPopupFromHash() {
+    openPopupFromHash({moveCamera = true} = {}) {
         if (!this.openCourse || !this.mapLoaded) return;
 
         // Remove the # from the hash
@@ -1394,13 +1595,14 @@ export class CoursesView extends LitElement {
             return;
         }
 
-        // Fly to the feature
         const coordinates = targetFeature.geometry.coordinates.slice();
-        this.map.flyTo({
-            center: coordinates,
-            zoom: 15,
-            duration: 1000
-        });
+        if (moveCamera) {
+            this.map.flyTo({
+                center: coordinates,
+                zoom: 15,
+                duration: 1000
+            });
+        }
 
         // Create and show popup
         const popupNode = document.createElement('div');
@@ -1439,10 +1641,17 @@ export class CoursesView extends LitElement {
         }
 
         if (changedProperties.has("openCourse")) {
-            location.hash = this.openCourse ?? "";
-            if (this.mapLoaded && this.openCourse) {
-                this.openPopupFromHash();
+            if (this.openCourse) {
+                location.hash = this.openCourse;
+            } else {
+                // Assigning an empty hash would scroll the page to the top
+                history.replaceState(history.state, '', location.pathname + location.search);
             }
+            if (this.mapLoaded && this.openCourse) {
+                this.openPopupFromHash({moveCamera: this.keepCameraForCourse !== this.openCourse});
+            }
+            this.keepCameraForCourse = undefined;
+            this.selectOpenCourseRow();
         }
     }
 
@@ -1468,7 +1677,7 @@ export class CoursesView extends LitElement {
                         <select class="form-control form-control-caret" id="states-select" .value=${this.selectedState} @change=${e => this.table.setHeaderFilterValue("properties.state", e.target.value)}>
                             <option value="">All States/Provinces</option>
                             ${map(this.visibleStates, state => html`
-                                <option value=${state} ?selected=${this.selectedState === state}>${state}</option>
+                                <option value=${state} ?selected=${this.selectedState === state}>${regionName(state, this.stateCountry[state])}</option>
                             `)}
                         </select>
                     </div>

@@ -46,6 +46,14 @@
   <script data-goatcounter="https://nickwalker.us/stats/count"
           async src="https://nickwalker.us/stats/count.js" data-proofer-ignore></script>
   <style>
+      /* Bootstrap's default blue is too light for text on white, or white text on it */
+      :root {
+          --bs-link-color: color-mix(in oklch, black 22%, var(--bs-blue-500));
+          --bs-primary-bg: var(--bs-link-color);
+      }
+      .badge-subtle.theme-warning {
+          --bs-badge-color: var(--bs-warning-fg-emphasis);
+      }
       body {
           padding-top: 1rem;
       }
