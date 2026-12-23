@@ -1,6 +1,7 @@
 import {LitElement, html, css} from 'lit';
 import {map} from 'lit-html/directives/map.js';
 import * as maplibregl from 'maplibre-gl';
+import {MaplibreMeasureControl} from '@watergis/maplibre-gl-terradraw';
 import {
     Tabulator,
     EditModule,
@@ -607,6 +608,30 @@ export class CoursesView extends LitElement {
         })
         this.map.addControl(geolocateControl, 'top-right');
 
+        // Line measure tool. Courses are a few hundred meters, which is the length that
+        // matters here, so stay in meters until the line is long enough that the digits
+        // stop being readable.
+        const measureControl = new MaplibreMeasureControl({
+            modes: ['render', 'linestring', 'select', 'delete'],
+            measureUnitType: 'metric',
+            distanceUnit: (meters) => meters < 2000
+                ? {distance: Math.round(meters * 10) / 10, unit: 'm'}
+                : {distance: Math.round(meters / 10) / 100, unit: 'km'},
+            distancePrecision: 1
+        });
+        // The plugin's label layers carry no text-font, so they fall back to Open Sans,
+        // which the OpenFreeMap glyph endpoint used by our style doesn't serve.
+        measureControl.fontGlyphs = ['Noto Sans Regular'];
+        this.map.addControl(measureControl, 'top-right');
+
+        // Terra Draw sits on the same canvas as the course layers, so a click meant for a
+        // measurement vertex also hits whatever course is underneath. Suppress the course
+        // popups and hover cursor whenever a draw mode is active ('static' means idle).
+        this.isMeasuring = () => {
+            const terraDraw = measureControl.getTerraDrawInstance();
+            return !!terraDraw && terraDraw.enabled && terraDraw.getMode() !== 'static';
+        };
+
         this.frameControl = new FrameControl();
         this.map.addControl(this.frameControl);
 
@@ -733,6 +758,7 @@ export class CoursesView extends LitElement {
                 this.map.getCanvas().style.cursor = '';
             }));
             const showReviewProposal = (e) => {
+                if (this.isMeasuring()) return;
                 const feature = e.features[0];
                 const popupNode = document.createElement('div');
                 popupNode.className = 'course-popup';
@@ -748,6 +774,7 @@ export class CoursesView extends LitElement {
 
             // Show popup on hover
             const showPointPopup = (e) => {
+                if (this.isMeasuring()) return;
                 this.map.getCanvas().style.cursor = 'pointer';
                 if (this.openCourse) return;
 
@@ -771,6 +798,7 @@ export class CoursesView extends LitElement {
 
             // Hide popup on mouse leave
             const hidePointPopup = () => {
+                if (this.isMeasuring()) return;
                 this.map.getCanvas().style.cursor = '';
                 if (this.openCourse) return;
                 this.popup.remove();
@@ -778,6 +806,7 @@ export class CoursesView extends LitElement {
 
             // Pin popup on click
             const pinPointPopup = (e) => {
+                if (this.isMeasuring()) return;
                 const clickedId = e.features[0].properties.certificateId;
                 if (this.openCourse === clickedId) return;
                 this.openCourse = clickedId;
@@ -802,6 +831,7 @@ export class CoursesView extends LitElement {
 
             // Handle cluster clicks
             this.map.on('click', 'clusters', (e) => {
+                if (this.isMeasuring()) return;
                 this.openCourse = undefined;
                 const features = this.map.queryRenderedFeatures(e.point, {
                     layers: ['clusters']
