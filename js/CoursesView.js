@@ -67,6 +67,7 @@ function featureToDescription(feature, line) {
   `;
 }
 
+const legendButtonClass = "map-legend-toggle btn btn-sm btn-outline theme-secondary rounded-pill";
 const geography = ['country', 'state', 'city'];
 const tableFields = ['certificateId', 'nameAbbreviated', 'measurer', 'year'];
 
@@ -125,32 +126,6 @@ export class CoursesView extends LitElement {
             display: block;
         }
 
-        .view-container {
-            height: 100%;
-            width: 100%;
-        }
-
-        .controls {
-            display: flex;
-            gap: 1rem;
-            padding: 1rem;
-            background-color: #f8f9fa;
-            border-bottom: 1px solid #dee2e6;
-        }
-
-        .select-container {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-        }
-
-        select {
-            padding: 0.5rem;
-            border-radius: 4px;
-            border: 1px solid #ced4da;
-        }
-
-
         .maplibregl-map {
             height: 100%;
         }
@@ -170,53 +145,9 @@ export class CoursesView extends LitElement {
             overflow-y: auto;
         }
 
-        .filter-bar {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: .6rem 1rem;
-            padding: .75rem;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: .375rem;
-        }
-
         .filter-bar > .input-group {
             width: auto;
             flex: 1 1 15rem;
-        }
-
-        .map-legend {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: .35rem 1rem;
-            flex: 1 1 100%;
-            padding-top: .55rem;
-            border-top: 1px solid #dee2e6;
-            color: #495057;
-            font-size: .875rem;
-        }
-
-        .map-legend-title {
-            color: #212529;
-            font-weight: 600;
-        }
-
-        .map-legend-toggle {
-            display: inline-flex;
-            align-items: center;
-            white-space: nowrap;
-            padding: .25rem .5rem;
-            border: 1px solid #adb5bd;
-            border-radius: 999px;
-            background: #fff;
-            color: inherit;
-            cursor: pointer;
-        }
-
-        .map-legend-toggle:hover {
-            background: #e9ecef;
         }
 
         .map-legend-toggle[aria-pressed="false"] {
@@ -229,7 +160,7 @@ export class CoursesView extends LitElement {
             align-items: center;
             white-space: nowrap;
             padding: .25rem .5rem;
-            color: #6c757d;
+            color: var(--bs-fg-2);
         }
 
         .map-legend .course-circle,
@@ -237,7 +168,7 @@ export class CoursesView extends LitElement {
         .map-legend .course-expired {
             width: 14px;
             height: 14px;
-            margin-right: 5px;
+            margin-right: 0;
         }
 
         .map-legend .course-expired::before {
@@ -251,37 +182,10 @@ export class CoursesView extends LitElement {
             margin-right: 5px;
         }
 
-        @media (max-width: 575.98px) {
-            .filter-bar,
-            #map,
-            #courses-table {
-                margin-left: calc(var(--bs-gutter-x, 1.5rem) * -.5);
-                margin-right: calc(var(--bs-gutter-x, 1.5rem) * -.5);
+        @media (width < 576px) {
+            .filter-bar, #map, #courses-table {
                 border-radius: 0;
-            }
-
-            #map {
-                width: auto;
-            }
-
-            .filter-bar,
-            #courses-table {
-                border-left: 0;
-                border-right: 0;
-            }
-        }
-
-        /* Break out of the container's max-width, but keep the page gutter */
-        @media (min-width: 576px) and (max-width: 991.98px) {
-            .filter-bar,
-            #map,
-            #courses-table {
-                margin-left: calc(50% - 50vw + var(--bs-gutter-x, 1.5rem) * .5);
-                margin-right: calc(50% - 50vw + var(--bs-gutter-x, 1.5rem) * .5);
-            }
-
-            #map {
-                width: auto;
+                border-inline: 0;
             }
         }
 
@@ -1544,11 +1448,11 @@ export class CoursesView extends LitElement {
 
     render() {
         return html`
-            <div class="view-container">
+            <div class="lg:container px-0 sm:px-4">
                 <style>
                     ${this.constructor.styles}
                 </style>
-                <div class="filter-bar mb-2" role="toolbar" aria-label="Course filters and map legend">
+                <div class="filter-bar d-flex flex-wrap align-items-center gap-3 bg-2 border rounded p-4 mb-2" role="toolbar" aria-label="Course filters and map legend">
                     <div class="input-group">
                         <label class="input-group-text" for="countries-select">Country</label>
                         <select class="form-control form-control-caret" id="countries-select" .value=${this.selectedCountry} @change=${this.handleCountryChange}>
@@ -1584,17 +1488,17 @@ export class CoursesView extends LitElement {
                             ${this.extraFilters.length === 1 ? 'filter' : 'filters'} active</span>
                     ` : ''}
 
-                    <div class="map-legend" aria-label="Map legend">
-                      <span class="map-legend-title">Map key</span>
-                      <button type="button" class="map-legend-toggle" aria-pressed=${this.showStreetLocations}
+                    <div class="map-legend d-flex flex-wrap align-items-center gap-3 w-100 border-top pt-3 fg-2 small" aria-label="Map legend">
+                      <span class="fw-semibold fg-1">Map key</span>
+                      <button type="button" class=${legendButtonClass} aria-pressed=${this.showStreetLocations}
                               title="Show or hide street locations" @click=${() => this.toggleLegendItem('street')}>
                         <span class="course-circle"></span>Street location
                       </button>
-                      <button type="button" class="map-legend-toggle" aria-pressed=${this.showApproximateLocations}
+                      <button type="button" class=${legendButtonClass} aria-pressed=${this.showApproximateLocations}
                               title="Show or hide approximate locations" @click=${() => this.toggleLegendItem('approximate')}>
                         <span class="course-circle-outline"></span>Approximate
                       </button>
-                      <button type="button" class="map-legend-toggle" aria-pressed=${this.showExpiredCourses}
+                      <button type="button" class=${legendButtonClass} aria-pressed=${this.showExpiredCourses}
                               title="Show or hide expired courses" @click=${() => this.toggleLegendItem('expired')}>
                         <span class="course-expired"></span>Expired
                       </button>
@@ -1611,12 +1515,12 @@ export class CoursesView extends LitElement {
                     <span class="review-key review-key-original-approximate"></span> original approximate,
                     <span class="review-line"></span> displacement. Click a point or line for evidence.
                     <span class="review-status-filters">
-                      <button type="button" class="map-legend-toggle" aria-pressed=${this.showProposedReviews}
+                      <button type="button" class=${legendButtonClass} aria-pressed=${this.showProposedReviews}
                               title="Show or hide proposed locations" @click=${() => this.toggleLegendItem('proposed')}>
                         <span class="review-key review-key-proposed"></span>Proposed precise
                         <span class="review-key review-key-proposed review-key-approximate"></span>Proposed approximate
                       </button>
-                      <button type="button" class="map-legend-toggle" aria-pressed=${this.showAcceptedReviews}
+                      <button type="button" class=${legendButtonClass} aria-pressed=${this.showAcceptedReviews}
                               title="Show or hide accepted locations" @click=${() => this.toggleLegendItem('accepted')}>
                         <span class="review-key review-key-accepted"></span>Accepted precise
                         <span class="review-key review-key-accepted review-key-approximate"></span>Accepted approximate
@@ -1642,7 +1546,7 @@ export class CoursesView extends LitElement {
                     ${this.tableContainer}
                 </div>
             </div>
-            <div class="row mt-4">
+            <div class="container row mt-4">
                 <div class="lg:col-9">
                     ${this.dataLoading ? html`
                                 <div class="spinner-border" role="status">` :

@@ -49,6 +49,16 @@
       body {
           padding-top: 1rem;
       }
+      @media (width < 1024px) {
+          h1 {
+              font-size: clamp(1.5rem, 4.5vw, 2rem);
+          }
+      }
+      @media (max-width: 575.98px) {
+          body {
+              padding-top: .5rem;
+          }
+      }
       #map {
           width: 100%;
           height: 600px;
@@ -100,7 +110,7 @@
       .course-popup a {
       }
       .tabulator .tabulator-footer {
-          background-color: #f8f9fa;
+          background-color: var(--bs-bg-2);
       }
       .expiration-chart-plot {
           position: relative;
@@ -115,16 +125,16 @@
           fill: #AB2129;
       }
       .expiration-chart-baseline {
-          stroke: #dee2e6;
+          stroke: var(--bs-border-color);
           stroke-width: 1;
       }
       .expiration-chart-tick {
-          fill: #6c757d;
+          fill: var(--bs-fg-2);
           font-size: 11px;
           font-variant-numeric: tabular-nums;
       }
       .expiration-chart-value {
-          fill: #495057;
+          fill: var(--bs-fg-2);
           font-size: 11px;
           font-variant-numeric: tabular-nums;
       }
@@ -135,7 +145,7 @@
           position: absolute;
           transform: translate(-50%, calc(-100% - 10px));
           background: rgba(255, 255, 255, .97);
-          border: 1px solid #dee2e6;
+          border: 1px solid var(--bs-border-color);
           border-radius: 6px;
           padding: 6px 10px;
           font-size: 12px;
@@ -145,18 +155,13 @@
           box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
           z-index: 5;
       }
-      .constrain-width {
-
-      }
   </style>
 </head>
 <body>
-<div class="container constrain-width">
-  <header>
-    <h1 class="mb-4">North American Calibration Courses Map</h1>
-  </header>
-
-  <main>
+<header class="lg:container">
+  <h1 class="text-balance mb-2 sm:mb-4">North American Calibration Courses Map</h1>
+</header>
+<main>
     <courses-view
             coursesurl="data/calibration_courses.geojson" courselinesurl="data/calibration_course_lines.geojson"
             reviewurl="data/location_review.geojson"
@@ -164,7 +169,7 @@
             initialcenter="[-98.5, 39.8]">
     </courses-view>
 
-    <section class="bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="instructions-heading">
+    <section class="container bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="instructions-heading">
       <h2 id="instructions-heading" class="h5">Instructions</h2>
       <ul class="mb-0">
         <li>Use the map-key buttons to show or hide location types and expired courses; measured lines follow their associated courses.</li>
@@ -174,7 +179,7 @@
       </ul>
     </section>
 
-    <section class="bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="about-heading">
+    <section class="container bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="about-heading">
       <h2 id="about-heading" class="mb-3">About Calibration Courses</h2>
       <div class="row">
         <div class="md:col-6">
@@ -196,9 +201,9 @@
         <p class="mb-0"><strong>Resources for Measurers:</strong> If you're interested in becoming a course measurer or need more information about the certification process, visit the <a href="https://rrtc.net/" data-goatcounter-click="ext-rrtc">USATF Road Running Technical Council website</a> (US) or the <a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/" data-goatcounter-click="ext-acroad">Athletics Canada certified courses website</a> (Canada).</p>
       </div>
     </section>
-  </main>
+</main>
 
-  <footer class="my-5 pt-5 fg-2 text-center small">
+<footer class="container my-5 pt-5 fg-2 text-center small">
     <div class="mb-1 row">
       <p hidden><a href="https://docs.google.com/spreadsheets/d/137rMUUj72qlMxZXUVvEUF_c1r6dHB6pQqDXmffcnSbc">Data</a> by Mark Neal. Last updated <time datetime=""></time></p>
       <ul class="list-inline mb-2 d-flex flex-wrap justify-content-center gap-2">
@@ -212,12 +217,7 @@
       </ul>
     </div>
     <a href="https://nickwalker.us/" data-goatcounter-click="ext-nick">Nick Walker</a>
-  </footer>
-</div>
-
-
-<!-- Bootstrap JS -->
-<script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</footer>
 
 <script type="module">
     import {CoursesView} from './js/CoursesView.js';
