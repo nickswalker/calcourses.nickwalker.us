@@ -88,12 +88,12 @@ export class MeasurerStats extends LitElement {
                       <ol class="measurer-list">
                         ${repeat(displayStats, measurer => measurer.name, (measurer, index) => html`
                           <li class="measurer-item" value="${measurer.rank}">
-                            ${measurer.name} <span class="measurer-count text-secondary">(${measurer.count})</span>
+                            ${measurer.name} <span class="measurer-count fg-2">(${measurer.count})</span>
                           </li>
                         `)}
                       </ol>
 
-                      <div class="text-secondary">
+                      <div class="fg-2">
                         ${displayStats.length < totalMeasurers
                                 ? html`Showing top ${displayStats.length} of ${totalMeasurers} measurers`
                                 : html`Showing all ${totalMeasurers} measurers`}

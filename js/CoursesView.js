@@ -45,7 +45,7 @@ function featureToDescription(feature, line) {
     }
     return `
 <h6 class="float-end">${properties.courseLength}${properties.units}</h6>
-    <h5 class="lh-1">${properties.name} <span class="text-secondary"> ${expiredText}</span></h5>
+    <h5 class="lh-1">${properties.name} <span class="fg-2"> ${expiredText}</span></h5>
     
     <div class="lh-1 d-flex flex-column gap-1">
       <a href="${properties.certificateLink}" target="_blank" data-goatcounter-click="ext-cert-${properties.certificateId}">${properties.certificateId}</a>
@@ -53,7 +53,7 @@ function featureToDescription(feature, line) {
       Measurer: ${properties.measurer}<br>
       ${line ? `Coords: <br>${line.geometry.coordinates[0][1].toPrecision(9)}, ${line.geometry.coordinates[0][0].toPrecision(9)}<br>${line.geometry.coordinates[1][1].toPrecision(9)}, ${line.geometry.coordinates[1][0].toPrecision(9)} <br>` : ''}
       <div class="d-flex flex-row gap-2">
-      ${properties.approximate ? "<span class='text-danger'>Location Approximate</span>" : 
+      ${properties.approximate ? "<span class='fg-danger'>Location Approximate</span>" :
             `<a href="https://www.google.com/maps/place/${feature.geometry.coordinates[1]},${feature.geometry.coordinates[0]}">
         Google Maps
       </a>
@@ -932,7 +932,7 @@ export class CoursesView extends LitElement {
             <div class="p-2">
                 <strong>GPS Coordinates</strong><br>
                 ${lat.toFixed(6)}, ${lng.toFixed(6)}<br>
-                <span class="text-secondary small">
+                <span class="fg-2 small">
                     ${this._toDMS(lat, 'NS')} ${this._toDMS(lng, 'EW')}
                 </span>
             </div>
@@ -963,13 +963,13 @@ export class CoursesView extends LitElement {
             placeholder: "No Data Available",
             groupBy: this.reviewMode ? undefined : "properties.state", // Group by state, except when reviewing proposals
             groupHeader: function (value, count) {
-                return value + " <span class='text-muted'>(" + count + " courses)</span>";
+                return value + " <span class='fg-2'>(" + count + " courses)</span>";
             },
             groupToggleElement: "header",
             initialSort: this.sorts,
             initialFilter: this.filters,
             initialHeaderFilter: this.headerFilters,
-            footerElement: "<footer class='tabulator-footer text-secondary fw-normal'><span id='course-count'></span> courses, <span id='after-filter-count'></span> after filters</footer>",
+            footerElement: "<footer class='tabulator-footer fg-2 fw-normal'><span id='course-count'></span> courses, <span id='after-filter-count'></span> after filters</footer>",
             columns: [
                 {
                     title: "Certificate",
@@ -993,7 +993,7 @@ export class CoursesView extends LitElement {
                     formatter: function (cell) {
                         const data = cell.getRow().getData();
                         if (data.properties.expired) {
-                            return data.properties.nameAbbreviated + " <span class='text-secondary'>(Expired)</span>";
+                            return data.properties.nameAbbreviated + " <span class='fg-2'>(Expired)</span>";
                         } else return `<span title="${data.properties.name}">${data.properties.nameAbbreviated}</span>`;
                     }
                 },
@@ -1128,10 +1128,10 @@ export class CoursesView extends LitElement {
                         }
                         return `
                 <div class="d-flex gap-2">
-                <a href="https://www.google.com/maps/place/${data.geometry.coordinates[1]},${data.geometry.coordinates[0]}" target="_blank" class="link-secondary">
+                <a href="https://www.google.com/maps/place/${data.geometry.coordinates[1]},${data.geometry.coordinates[0]}" target="_blank" class="fg-2">
                    Map
                 </a>
-                <a href="https://www.google.com/maps/dir/?api=1&destination=${data.geometry.coordinates[1]},${data.geometry.coordinates[0]}&travelmode=driving" target="_blank" class="link-secondary">
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${data.geometry.coordinates[1]},${data.geometry.coordinates[0]}&travelmode=driving" target="_blank" class="fg-2">
                    Directions
                 </a>
                 </div>
@@ -1427,7 +1427,7 @@ export class CoursesView extends LitElement {
         const mapElement = this.renderRoot.querySelector('#map');
         if (mapElement) {
             mapElement.innerHTML = `
-        <div class="alert alert-danger" role="alert">
+        <div class="alert theme-danger" role="alert">
           <h4 class="alert-heading">Error loading map data</h4>
           <p>There was a problem loading the calibration courses data: ${error.message}</p>
           <hr>
@@ -1559,7 +1559,7 @@ export class CoursesView extends LitElement {
                 <div class="filter-bar mb-2" role="toolbar" aria-label="Course filters and map legend">
                     <div class="input-group">
                         <label class="input-group-text" for="countries-select">Country</label>
-                        <select class="form-select" id="countries-select" .value=${this.selectedCountry} @change=${this.handleCountryChange}>
+                        <select class="form-control form-control-caret" id="countries-select" .value=${this.selectedCountry} @change=${this.handleCountryChange}>
                             <option value="">All Countries</option>
                             ${map(this.countries, country => html`
                                 <option value=${country}>${COUNTRY_NAMES[country] ?? country}</option>
@@ -1569,7 +1569,7 @@ export class CoursesView extends LitElement {
 
                     <div class="input-group">
                         <label class="input-group-text" for="states-select">State/Province</label>
-                        <select class="form-select" id="states-select" .value=${this.selectedState} @change=${this.handleStateChange}>
+                        <select class="form-control form-control-caret" id="states-select" .value=${this.selectedState} @change=${this.handleStateChange}>
                             <option value="">All States/Provinces</option>
                             ${map(this.visibleStates, state => html`
                                 <option value=${state}>${state}</option>
@@ -1579,7 +1579,7 @@ export class CoursesView extends LitElement {
 
                     <div class="input-group">
                         <label class="input-group-text" for="locations-select">City</label>
-                        <select class="form-select" id="locations-select" .value=${this.selectedLocation} @change=${this.handleLocationChange}>
+                        <select class="form-control form-control-caret" id="locations-select" .value=${this.selectedLocation} @change=${this.handleLocationChange}>
                             <option value="">All Cities</option>
                             ${map(this.visibleCities, city => html`
                                 <option value=${city}>${city}</option>
@@ -1608,7 +1608,7 @@ export class CoursesView extends LitElement {
                 </div>
 
                 ${this.reviewMode ? html`
-                  <div class="alert alert-info py-2 mb-2" role="status">
+                  <div class="alert theme-info py-2 mb-2" role="status">
                     Reviewing ${this.reviewData.filter(feature => feature.properties.role === 'review' && feature.properties.reviewStatus === 'pending').length} proposed candidates and ${this.reviewData.filter(feature => feature.properties.role === 'review' && feature.properties.reviewStatus === 'accepted').length} accepted records:
                     <span class="review-key review-key-original"></span> original precise,
                     <span class="review-key review-key-original-approximate"></span> original approximate,
@@ -1645,13 +1645,13 @@ export class CoursesView extends LitElement {
                 </div>
             </div>
             <div class="row mt-4">
-                <div class="col-lg-9">
+                <div class="lg:col-9">
                     ${this.dataLoading ? html`
                                 <div class="spinner-border" role="status">` :
                             html`
                                 <expiration-chart .data="${this.filteredCourses}"></expiration-chart>`}
                 </div>
-                <div class="col-lg-3">
+                <div class="lg:col-3">
                     ${this.dataLoading ? html`
                                 <div class="spinner-border" role="status">` :
                             html`

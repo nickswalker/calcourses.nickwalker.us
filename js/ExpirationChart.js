@@ -62,7 +62,7 @@ export class ExpirationChart extends LitElement {
         if (active === 0) {
             return html`
               <h6>Displayed courses by expiration year</h6>
-              <p class="text-secondary mb-0">No courses in the current selection.</p>`;
+              <p class="fg-2 mb-0">No courses in the current selection.</p>`;
         }
 
         // Every bar carries its own value, so the chart needs no y-axis and no
@@ -81,7 +81,7 @@ export class ExpirationChart extends LitElement {
 
         return html`
           <h6>Displayed courses by expiration year</h6>
-          <p class="text-secondary small mb-1">
+          <p class="fg-2 small mb-1">
             ${active.toLocaleString()} displayed ${active === 1 ? 'course' : 'courses'}.
             Certificates are valid for ${VALIDITY_YEARS} years.
           </p>
@@ -114,7 +114,7 @@ export class ExpirationChart extends LitElement {
                 <strong>${hovered.count}</strong>
                 ${hovered.count === 1 ? 'course' : 'courses'} expire${hovered.count === 1 ? 's' : ''}
                 in ${hovered.year}
-                <div class="text-secondary">Measured ${hovered.year - VALIDITY_YEARS}</div>
+                <div class="fg-2">Measured ${hovered.year - VALIDITY_YEARS}</div>
               </div>` : nothing}
           </div>
         `;
