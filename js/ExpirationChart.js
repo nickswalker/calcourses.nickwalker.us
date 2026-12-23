@@ -4,8 +4,9 @@ const VALIDITY_YEARS = 10;
 
 // Internal SVG coordinate system. The viewBox scales this to the container, so
 // every position can be expressed as a percentage of these two numbers.
-const WIDTH = 720;
-const HEIGHT = 300;
+// The narrower phone version keeps the labels readable at that scale.
+const phoneQuery = window.matchMedia('(width < 576px)');
+const HEIGHT = 200;
 const MARGIN = { top: 24, right: 8, bottom: 40, left: 8 };
 
 /**
@@ -32,6 +33,17 @@ export class ExpirationChart extends LitElement {
         super();
         this.data = [];
         this.hovered = null;
+        this.redraw = () => this.requestUpdate();
+    }
+
+    connectedCallback() {
+        super.connectedCallback();
+        phoneQuery.addEventListener('change', this.redraw);
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        phoneQuery.removeEventListener('change', this.redraw);
     }
 
     /**
@@ -61,13 +73,14 @@ export class ExpirationChart extends LitElement {
 
         if (active === 0) {
             return html`
-              <h6>Displayed courses by expiration year</h6>
-              <p class="fg-2 mb-0">No courses in the current selection.</p>`;
+              <h2 class="h4">Active courses by expiration year</h2>
+              <p class="fg-2 mb-0">No active courses in the current selection.</p>`;
         }
 
         // Every bar carries its own value, so the chart needs no y-axis and no
         // gridlines: bar length makes the comparison, the labels give the number.
         const peak = Math.max(...bins.map(bin => bin.count));
+        const WIDTH = phoneQuery.matches ? 360 : 720;
         const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
         const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
         const baseline = MARGIN.top + plotHeight;
@@ -80,15 +93,15 @@ export class ExpirationChart extends LitElement {
         const summary = bins.map(bin => `${bin.count} in ${bin.year}`).join(', ');
 
         return html`
-          <h6>Displayed courses by expiration year</h6>
+          <h2 class="h4">Active courses by expiration year</h2>
           <p class="fg-2 small mb-1">
-            ${active.toLocaleString()} displayed ${active === 1 ? 'course' : 'courses'}.
+            ${active.toLocaleString()} active ${active === 1 ? 'course' : 'courses'}.
             Certificates are valid for ${VALIDITY_YEARS} years.
           </p>
 
           <div class="expiration-chart-plot">
             <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid meet"
-                 role="img" aria-label="Displayed courses by expiration year: ${summary}.">
+                 role="img" aria-label="Active courses by expiration year: ${summary}.">
               <line class="expiration-chart-baseline" x1=${MARGIN.left} x2=${WIDTH - MARGIN.right}
                     y1=${baseline} y2=${baseline}></line>
 

@@ -1760,20 +1760,20 @@ export class CoursesView extends LitElement {
                     ${this.tableContainer}
                 </div>
             </div>
-            <div class="container row mt-4">
+            <div class="lg:container px-4 mt-4"><div class="row">
                 <div class="lg:col-9">
                     ${this.dataLoading ? html`
-                                <div class="spinner-border" role="status">` :
+                                <div class="spinner-border" role="status" aria-label="Loading"></div>` :
                             html`
                                 <expiration-chart .data="${this.filteredCourses}"></expiration-chart>`}
                 </div>
                 <div class="lg:col-3">
                     ${this.dataLoading ? html`
-                                <div class="spinner-border" role="status">` :
+                                <div class="spinner-border" role="status" aria-label="Loading"></div>` :
                             html`
                                 <measurer-stats .data="${this.filteredCourses}" .limit="${10}"></measurer-stats>`}
                 </div>
-            </div>
+            </div></div>
         `;
     }
 }

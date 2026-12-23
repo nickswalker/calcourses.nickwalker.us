@@ -9,6 +9,10 @@
   <meta name="keywords" content="USATF, calibration course, road race, certified course, running, race measurement">
   <meta name="author" content="Nick Walker">
 
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
   <link rel="canonical" href="https://calcourses.nickwalker.us/">
 
   <meta property="og:title" content="North American Calibration Courses Map">
@@ -106,10 +110,6 @@
           max-width: 300px;
           font-size: 16px;
       }
-      .course-popup p {
-      }
-      .course-popup a {
-      }
       .tabulator .tabulator-footer {
           background-color: var(--bs-bg-2);
       }
@@ -170,8 +170,9 @@
             initialbounds="[[-128, 24], [-60, 55]]">
     </courses-view>
 
-    <section class="container bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="instructions-heading">
-      <h2 id="instructions-heading" class="h5">Instructions</h2>
+    <div class="lg:container px-4">
+    <section class="bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="instructions-heading">
+      <h2 id="instructions-heading" class="h4">Instructions</h2>
       <ul class="mb-0">
         <li>Use the map-key buttons to show or hide location types and expired courses; measured lines follow their associated courses.</li>
         <li>Click or hover over a circle to show course information.</li>
@@ -179,22 +180,24 @@
         <li>Click a table row to zoom the map to that course.</li>
       </ul>
     </section>
+    </div>
 
-    <section class="container bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="about-heading">
-      <h2 id="about-heading" class="mb-3">About Calibration Courses</h2>
+    <div class="lg:container px-4">
+    <section class="bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="about-heading">
+      <h2 id="about-heading" class="h4 mb-3">About Calibration Courses</h2>
       <div class="row">
         <div class="md:col-6">
-          <h3 class="h5">What is a Calibration Course?</h3>
+          <h3 class="h6">What is a Calibration Course?</h3>
           <p>A calibration course is a precisely measured line used by course measurers to calibrate their bicycle's <a href="https://en.wikipedia.org/wiki/Jones_Counter">Jones Counter</a> before measuring a road race course. This calibration process ensures accurate race distances for certified courses across the United States and the world.</p>
 
-          <h3 class="h5">Why Are They Important?</h3>
+          <h3 class="h6">Why Are They Important?</h3>
           <p>Calibration courses are fundamental to the road race measurement process. They provide a reference distance that allows measurers to control for variations in temperature, tire pressure, and riding surfaces that impact bicycle measurements.</p>
         </div>
         <div class="md:col-6">
-          <h3 class="h5">Using This Map</h3>
+          <h3 class="h6">Using This Map</h3>
           <p>This interactive map displays USATF calibration courses in the United States and Athletics Canada calibration courses in Canada. Measurers, race directors, and running clubs can use the map to locate nearby calibration courses for race measurement.</p>
 
-          <h3 class="h5">Course Status</h3>
+          <h3 class="h6">Course Status</h3>
           <p>Calibration courses, like race courses, have expiration dates. This map indicates both active and expired courses, with details on each course's certification date, expiration, and exact location when available.</p>
         </div>
       </div>
@@ -202,22 +205,31 @@
         <p class="mb-0"><strong>Resources for Measurers:</strong> If you're interested in becoming a course measurer or need more information about the certification process, visit the <a href="https://rrtc.net/" data-goatcounter-click="ext-rrtc">USATF Road Running Technical Council website</a> (US) or the <a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/" data-goatcounter-click="ext-acroad">Athletics Canada certified courses website</a> (Canada).</p>
       </div>
     </section>
+    </div>
 </main>
 
-<footer class="container my-5 pt-5 fg-2 text-center small">
-    <div class="mb-1 row">
-      <p hidden><a href="https://docs.google.com/spreadsheets/d/137rMUUj72qlMxZXUVvEUF_c1r6dHB6pQqDXmffcnSbc">Data</a> by Mark Neal. Last updated <time datetime=""></time></p>
-      <ul class="list-inline mb-2 d-flex flex-wrap justify-content-center gap-2">
-        <li><a href="https://certifiedroadraces.com/search/" data-goatcounter-click="ext-database">USATF Course Database</a></li>
-        <li><a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/">Canadian Athletics Database</a></li>
-        <li><a href="https://rrtc.net/Calibrations_map/calibration_map.html" data-goatcounter-click="ext-original-map">Original Cal Course Map</a></li>
-        <li><a href="https://github.com/nickswalker/calcourses.nickwalker.us/" data-goatcounter-click="ext-code">Code & Feedback</a></li>
-        <li><a href="data/calibration_qa_report.txt" data-goatcounter-click="qa-report">Data Quality Report</a></li>
-        <li><a href="?locationReview=true" data-goatcounter-click="location-review">Location Review</a></li>
-        <li><a href="?linesOnly=true" data-goatcounter-click="line-courses">Courses with Lines</a></li>
+<footer class="lg:container px-4 my-5 fg-2 small">
+  <div class="row border-top pt-4">
+    <div class="md:col-6 mb-3">
+      <h2 class="h6">Resources</h2>
+      <ul class="list-unstyled mb-0">
+        <li><a href="https://certifiedroadraces.com/search/" data-goatcounter-click="ext-database">USATF course database</a></li>
+        <li><a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/">Athletics Canada course database</a></li>
+        <li><a href="https://rrtc.net/Calibrations_map/calibration_map.html" data-goatcounter-click="ext-original-map">Original calibration course map</a></li>
       </ul>
     </div>
-    <a href="https://nickwalker.us/" data-goatcounter-click="ext-nick">Nick Walker</a>
+    <div class="md:col-6 mb-3">
+      <h2 class="h6">About the data</h2>
+      <p class="mb-1" hidden><a href="https://docs.google.com/spreadsheets/d/137rMUUj72qlMxZXUVvEUF_c1r6dHB6pQqDXmffcnSbc">Data</a> by Mark Neal. Last updated <time datetime=""></time></p>
+      <ul class="list-unstyled mb-0">
+        <li><a href="?linesOnly=true" data-goatcounter-click="line-courses">Courses with measured lines</a></li>
+        <li><a href="?locationReview=true" data-goatcounter-click="location-review">Location review</a></li>
+        <li><a href="data/calibration_qa_report.txt" data-goatcounter-click="qa-report">Data quality report</a></li>
+        <li><a href="https://github.com/nickswalker/calcourses.nickwalker.us/" data-goatcounter-click="ext-code">Code &amp; feedback</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="text-center mt-3 mb-0"><a href="https://nickwalker.us/" data-goatcounter-click="ext-nick">Nick Walker</a></p>
 </footer>
 
 <script type="module">
@@ -229,11 +241,7 @@
             const formattedDate = lastUpdated.toLocaleDateString('en-US', {
                 year: 'numeric',
                 month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false,
-                timeZoneName: "short"
+                day: 'numeric'
             });
             const timeElement = document.querySelector('footer time')
             timeElement.setAttribute('datetime', data.last_updated);
