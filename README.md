@@ -4,6 +4,17 @@
 
 [Map](https://calcourses.nickwalker.us/) of courses of known length, taken from the [USATF Course Database](https://certifiedroadraces.com/search/) with additional metadata from [Mark Neal's map](https://www.rrtc.net/Calibrations_map/calibration_map.html), plus [Athletics Canada certified courses](https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/). Used by road-running [course measurers](https://www.usatf.org/resources/course-certification) to calibrate odometer-equipped bicycles before and after measurements.
 
+## Updating the data
+
+The pipeline is rerunnable; each step is idempotent and skips work already done:
+
+1. `bin/pull_usatf_data.sh` — refreshes `data/usatf_calibration_courses.tsv` (US courses) from the upstream Google Sheet.
+2. `venv/bin/python3 bin/download_pdfs.py` — downloads certificate PDFs into `data/pdfs/` (USATF and acroad.ca links), writing `data/failed_downloads.txt` with certs whose PDFs couldn't be fetched.
+3.  `python3 bin/scrape_acroad.py` — scrapes the Athletics Canada listing into `data/acroad_calibration_courses.tsv` (calibration courses only, English and French names), geocoding each city via Nominatim into an approximate point. Unmatched short courses and geocoding failures are logged to `data/acroad_review.txt`.
+4. `python3 bin/prepare_data.py` — merges both TSVs into `data/calibration_courses.geojson`, then patches precise locations, endpoint lines, and corrections from `data/additional_data.geojson` (keyed by certificate ID). Measurer spelling variants are merged using `data/measurer_names.json`.
+5. `python3 bin/lint_tsv.py` — writes `data/calibration_qa_report.txt`, including similar measurer names that need a decision. Add each pair to `aliases` (same person) or `distinct` (different people) in `data/measurer_names.json`.
+
+
 ## Contributing
 
 If you find an issue with a course:
