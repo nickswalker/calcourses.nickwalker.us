@@ -27,15 +27,11 @@ export class MeasurerStats extends LitElement {
         // Create a map to count courses per measurer
         const measurerMap = new Map();
 
-        // Count courses for each measurer
+        // Athletics Canada certificates can credit several people on one course.
         this.data.forEach(course => {
-            const measurer = course.properties.measurer;
-            if (measurer) {
-                if (measurerMap.has(measurer)) {
-                    measurerMap.set(measurer, measurerMap.get(measurer) + 1);
-                } else {
-                    measurerMap.set(measurer, 1);
-                }
+            const names = (course.properties.measurer || '').split(';').map(name => name.trim());
+            for (const name of new Set(names)) {
+                if (name) measurerMap.set(name, (measurerMap.get(name) ?? 0) + 1);
             }
         });
 
