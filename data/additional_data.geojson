@@ -2476,6 +2476,22 @@
         "approximate": false,
         "source": "certificate-map"
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          0,
+          0
+        ]
+      },
+      "properties": {
+        "certificateId": "NS-2016-079-BDC",
+        "courseLength": 300.0,
+        "units": "m",
+        "evidence": "Catalog correction. The listing and the certificate's Distance field say 1 mile, but the certificate names the 'Stable Drive 300 m Calibration Course', and its map is marked 300 m and describes the endpoints as exactly 300 meters apart."
+      }
     }
   ]
 }

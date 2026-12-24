@@ -262,7 +262,9 @@ PUBLISHED_ADDITIONAL_PROPERTIES = {
     "certificateLink",
     "city",
     "country",
+    "courseLength",
     "state",
+    "units",
 }
 
 
