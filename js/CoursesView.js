@@ -127,7 +127,24 @@ function formatPlace({city, state, country}) {
 
 // Matches the breakpoint in the styles below
 const phoneQuery = window.matchMedia('(width < 576px)');
-const phoneHiddenColumns = ['Certificate', 'Measurer', 'Issued', 'Actions'];
+const splitQuery = window.matchMedia('(width >= 1200px)');
+// The popup covers whatever the narrower layouts leave out
+const tableLayouts = {
+    phone: {
+        hidden: ['Certificate', 'Measurer', 'Issued', 'Actions'],
+        widths: {'Course Name': 106, 'City': 90}
+    },
+    split: {
+        hidden: ['Measurer', 'Issued', 'Actions'],
+        widths: {'Certificate': 122, 'Course Name': 148, 'City': 105}
+    },
+    full: {
+        hidden: [],
+        widths: {'Certificate': 165, 'Course Name': 225, 'City': 160}
+    }
+};
+const responsiveColumns = tableLayouts.phone.hidden;
+const tableFieldLabels = {certificateId: 'Certificate', nameAbbreviated: 'Name', measurer: 'Measurer', year: 'Issued'};
 
 function escapeHtml(value) {
     const element = document.createElement('div');
@@ -292,6 +309,12 @@ export class CoursesView extends LitElement {
             display: none;
         }
 
+        .course-search {
+            width: auto;
+            min-width: 0;
+            flex: 1.3 1 17rem;
+        }
+
         .filter-bar > .input-group {
             width: auto;
             flex: 1 1 15rem;
@@ -348,8 +371,15 @@ export class CoursesView extends LitElement {
         @media (width < 576px) {
             .filters-toggle {
                 display: inline-flex;
-                width: 100%;
-                justify-content: space-between;
+            }
+
+            .course-search {
+                flex-basis: 0;
+            }
+
+            /* The search box covers this */
+            #courses-table .tabulator-header-filter {
+                display: none;
             }
 
             .filter-bar:not(.filters-open) > .location-filter {
@@ -374,6 +404,64 @@ export class CoursesView extends LitElement {
             }
         }
 
+        /* Table beside the map, filling the window */
+        @media (width >= 1200px) {
+            body:has(.split-layout) > header,
+            .split-layout {
+                max-width: none !important;
+                padding-inline: 1.5rem !important;
+            }
+
+            body:has(.split-layout) > header h1 {
+                font-size: 1.75rem;
+                margin-bottom: .75rem !important;
+            }
+
+            .split-layout {
+                /* What's left below the title and filters, less the hint */
+                --split-height: max(480px, calc(100dvh - 220px));
+            }
+
+            .split-layout .filter-bar > .input-group {
+                flex-basis: 12rem;
+            }
+
+            .split-layout .map-table-container {
+                display: grid;
+                grid-template: "table map" var(--split-height) "hint hint" auto / clamp(605px, 42%, 640px) minmax(0, 1fr);
+                column-gap: .75rem;
+            }
+
+            .split-layout #map {
+                grid-area: map;
+                height: 100%;
+            }
+
+            .split-layout .map-hint {
+                grid-area: hint;
+            }
+
+            .split-layout #courses-table {
+                grid-area: table;
+                height: 100% !important; /* Tabulator sets its own inline */
+                min-width: 0;
+                margin: 0;
+            }
+
+            /* The search box covers these */
+            .split-layout .tabulator-header-filter {
+                display: none;
+            }
+
+            .split-layout .maplibregl-popup-content > .course-popup {
+                max-height: min(262px, calc(var(--split-height) / 2 - 38px));
+            }
+
+            .split-layout .course-list {
+                max-height: min(35vh, 220px, calc(var(--split-height) / 2 - 80px));
+            }
+        }
+
     `;
 
     static properties = {
@@ -391,6 +479,7 @@ export class CoursesView extends LitElement {
         mapLoaded: {type: Boolean, state: true},
         filters: {type: Array, state: true},
         headerFilters: {type: Array, state: true},
+        searchText: {type: String, state: true},
         sorts: {type: Array, state: true},
         openCourse: {type: String, state: true},
         approximateOnly: {type: Boolean, state: true},
@@ -428,6 +517,7 @@ export class CoursesView extends LitElement {
         this.cityStates = {};
         this.filters = [];
         this.headerFilters = [];
+        this.searchText = '';
         this.filteredCourses = [];
         this.sorts = [{column: "properties.city", dir: "asc"},
             {column: "properties.region", dir: "asc"}];
@@ -483,8 +573,10 @@ export class CoursesView extends LitElement {
         if (savedHeaderFilters) {
             this.headerFilters = savedHeaderFilters;
         }
+        this.searchText = sessionStorage.getItem('tableSearch') ?? '';
         // Shared links override session filters. Keep older links' session behavior.
-        if (tableFields.some(name => urlParams.has(name))) {
+        if (urlParams.has('q') || tableFields.some(name => urlParams.has(name))) {
+            this.searchText = urlParams.get('q') ?? '';
             this.headerFilters = tableFields.flatMap(name => {
                 const value = urlParams.get(name);
                 return value ? [{field: 'properties.' + name, value}] : [];
@@ -541,7 +633,9 @@ export class CoursesView extends LitElement {
             const button = e.target.closest('[data-copy]');
             if (button) this.copyFromButton(button);
         });
-        phoneQuery.addEventListener('change', () => this.updateColumnVisibility());
+        for (const query of [phoneQuery, splitQuery]) {
+            query.addEventListener('change', () => this.updateColumnLayout());
+        }
         Promise.all([this.mapLoadingPromise, this.tableLoadingPromise, this.dataLoadingPromise]).then(() => {
           this.matchMapToTableData(this.table.getRows("active"))
         })
@@ -1080,6 +1174,7 @@ export class CoursesView extends LitElement {
             return `<span title="${text}">${text}</span>`;
         };
         const phone = phoneQuery.matches;
+        const {hidden, widths} = tableLayouts[this.tableLayout];
         // Widths are explicit because Tabulator only measures the rows it has rendered so far
         this.table = new Tabulator(this.tableContainer, {
             index: "properties.certificateId",
@@ -1102,8 +1197,8 @@ export class CoursesView extends LitElement {
             columns: [
                 {
                     title: "Certificate",
-                    width: 165,
-                    visible: !phone,
+                    width: widths['Certificate'],
+                    visible: !hidden.includes('Certificate'),
                     field: "properties.certificateId",
                     sorter: "string",
                     headerSort: true,
@@ -1125,7 +1220,7 @@ export class CoursesView extends LitElement {
                         const {name, nameAbbreviated} = cell.getRow().getData().properties;
                         return `<span title="${escapeHtml(name)}">${escapeHtml(nameAbbreviated)}</span>`;
                     },
-                    width: phone ? 106 : 225
+                    width: widths['Course Name']
                 },
                 ...(this.reviewMode ? [{
                     title: "Status",
@@ -1192,7 +1287,7 @@ export class CoursesView extends LitElement {
                     ) ? "Yes" : ""
                 }] : []),
                 {
-                    title: "City", field: "properties.city", headerSort: false, width: phone ? 90 : 160,
+                    title: "City", field: "properties.city", headerSort: false, width: widths['City'],
                     formatter: truncatedText,
                     headerFilter: true, headerFilterFunc: "="
                 },
@@ -1231,7 +1326,7 @@ export class CoursesView extends LitElement {
                 },
                 {
                     title: "Measurer",
-                    visible: !phone,
+                    visible: !hidden.includes('Measurer'),
                     field: "properties.measurer",
                     sorter: "string",
                     width: 180,
@@ -1277,12 +1372,12 @@ export class CoursesView extends LitElement {
                     sorter: "string",
                     headerSort: true,
                     headerFilter: true,
-                    visible: !phone
+                    visible: !hidden.includes('Issued')
                 },
                 {
                     title: "Actions",
                     minWidth: 145,
-                    visible: !phone,
+                    visible: !hidden.includes('Actions'),
                     formatter: function (cell) {
                         const data = cell.getRow().getData();
                         if (data.properties.approximate) {
@@ -1343,6 +1438,7 @@ export class CoursesView extends LitElement {
 
             sessionStorage.setItem('tableFilters', JSON.stringify(this.filters));
             sessionStorage.setItem('tableHeaderFilters', JSON.stringify(this.headerFilters));
+            sessionStorage.setItem('tableSearch', this.searchText);
             this.syncFilterSearchParams();
         });
 
@@ -1363,6 +1459,7 @@ export class CoursesView extends LitElement {
                 return locationTypeVisible && (this.showExpiredCourses || !properties.expired);
             };
             this.table.addFilter(this.legendFilter);
+            this.table.addFilter(data => this.matchesSearch(data.properties));
 
             if (this.reviewMode) {
                 this.table.addFilter(data => this.getReviewFeature(data.properties.certificateId) !== undefined);
@@ -1373,12 +1470,22 @@ export class CoursesView extends LitElement {
         })
     }
 
-    updateColumnVisibility() {
+    get tableLayout() {
+        if (phoneQuery.matches) return 'phone';
+        // Reviewing needs the extra columns, so its table stays full width below the map
+        return splitQuery.matches && !this.reviewMode ? 'split' : 'full';
+    }
+
+    updateColumnLayout() {
+        const {hidden, widths} = tableLayouts[this.tableLayout];
         for (const column of this.table.getColumns()) {
-            if (!phoneHiddenColumns.includes(column.getDefinition().title)) continue;
-            if (phoneQuery.matches) column.hide();
+            const {title} = column.getDefinition();
+            if (widths[title]) column.setWidth(widths[title]);
+            if (!responsiveColumns.includes(title)) continue;
+            if (hidden.includes(title)) column.hide();
             else column.show();
         }
+        this.table.redraw(true);
     }
 
     selectOpenCourseRow() {
@@ -1523,7 +1630,8 @@ export class CoursesView extends LitElement {
             });
 
             this.map.fitBounds(bounds, {
-                padding: 50
+                padding: 50,
+                maxZoom: 15 // a single match would otherwise zoom in all the way
             });
         }
     }
@@ -1542,6 +1650,23 @@ export class CoursesView extends LitElement {
 
     get extraFilters() {
         return tableFields.filter(name => this.headerValue(name));
+    }
+
+    // Every word has to appear somewhere, so "boling anniston" works
+    matchesSearch({name, nameAbbreviated, certificateId, measurer, city}) {
+        const words = this.searchText.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!words.length) return true;
+        const text = [name, nameAbbreviated, certificateId, measurer, city].join(' ').toLowerCase();
+        return words.every(word => text.includes(word));
+    }
+
+    handleSearchInput(e) {
+        this.searchText = e.target.value;
+        clearTimeout(this.searchTimer);
+        this.searchTimer = setTimeout(() => {
+            this.pendingFilterZoom = this.mapLoaded && Boolean(this.searchText.trim());
+            this.table.refreshFilter();
+        }, 300);
     }
 
     handleCountryChange(e) {
@@ -1563,6 +1688,8 @@ export class CoursesView extends LitElement {
         this.showProposedReviews = this.showAcceptedReviews = true;
         // Keep the current dataset (review, lines only, etc.) and sorting.
         this.pendingFilterZoom = this.mapLoaded;
+        clearTimeout(this.searchTimer);
+        this.searchText = '';
         this.table.clearHeaderFilter();
     }
 
@@ -1618,6 +1745,10 @@ export class CoursesView extends LitElement {
         setNonDefaultBoolean('street', this.showStreetLocations);
         setNonDefaultBoolean('approximate', this.showApproximateLocations);
         setNonDefaultBoolean('expired', this.showExpiredCourses);
+
+        const search = this.searchText.trim();
+        if (search) url.searchParams.set('q', search);
+        else url.searchParams.delete('q');
 
         for (const name of [...geography, ...tableFields]) {
             const value = this.headerValue(name);
@@ -1715,11 +1846,14 @@ export class CoursesView extends LitElement {
 
     render() {
         return html`
-            <div class="lg:container px-0 sm:px-4">
+            <div class="${this.reviewMode ? '' : 'split-layout'} lg:container px-0 sm:px-4">
                 <style>
                     ${this.constructor.styles}
                 </style>
                 <div class="filter-bar ${this.filtersOpen ? 'filters-open' : ''} d-flex flex-wrap align-items-center gap-3 bg-2 border rounded p-4 mb-2" role="toolbar" aria-label="Course filters and map legend">
+                    <input class="course-search form-control" type="search" aria-label="Search courses"
+                           placeholder="Search courses or measurers" autocomplete="off"
+                           .value=${this.searchText} @input=${this.handleSearchInput}>
                     <button type="button" class="filters-toggle btn btn-outline theme-secondary" aria-expanded=${this.filtersOpen}
                             @click=${() => this.filtersOpen = !this.filtersOpen}>
                         Filters${this.locationFilterCount ? ` (${this.locationFilterCount})` : ''}
@@ -1728,7 +1862,7 @@ export class CoursesView extends LitElement {
                     <div class="input-group location-filter">
                         <label class="input-group-text" for="countries-select">Country</label>
                         <select class="form-control form-control-caret" id="countries-select" .value=${this.selectedCountry} @change=${this.handleCountryChange}>
-                            <option value="">All Countries</option>
+                            <option value="">All</option>
                             ${map(this.countries, country => html`
                                 <option value=${country} ?selected=${this.selectedCountry === country}>${COUNTRY_NAMES[country] ?? country}</option>
                             `)}
@@ -1738,7 +1872,7 @@ export class CoursesView extends LitElement {
                     <div class="input-group location-filter">
                         <label class="input-group-text" for="states-select">State/Province</label>
                         <select class="form-control form-control-caret" id="states-select" .value=${this.selectedState} @change=${e => this.table.setHeaderFilterValue("properties.state", e.target.value)}>
-                            <option value="">All States/Provinces</option>
+                            <option value="">All</option>
                             ${map(this.visibleStates, state => html`
                                 <option value=${state} ?selected=${this.selectedState === state}>${regionName(state, this.stateCountry[state])}</option>
                             `)}
@@ -1755,10 +1889,13 @@ export class CoursesView extends LitElement {
                         </datalist>
                     </div>
                     <button type="button" class="location-filter btn btn-outline theme-secondary" @click=${this.clearFilters}>Clear filters</button>
-                    ${this.extraFilters.length ? html`
-                        <span role="status" class="small">${this.extraFilters.length} additional table
-                            ${this.extraFilters.length === 1 ? 'filter' : 'filters'} active</span>
-                    ` : ''}
+                    ${map(this.extraFilters, name => html`
+                        <button type="button" class="btn btn-sm btn-outline theme-secondary rounded-pill"
+                                title="Remove this filter"
+                                @click=${() => this.table.setHeaderFilterValue('properties.' + name, '')}>
+                            ${tableFieldLabels[name]}: ${this.headerValue(name)} <span aria-hidden="true">×</span>
+                        </button>
+                    `)}
 
                     <div class="map-legend d-flex flex-wrap align-items-center gap-3 w-100 border-top pt-3 fg-2 small" aria-label="Map legend">
                       <span class="fw-semibold fg-1">Map key</span>
@@ -1815,7 +1952,7 @@ export class CoursesView extends LitElement {
 
                 <div class="map-table-container">
                   <div id="map"></div>
-                  <p class="fg-2 small px-4 sm:px-0 py-2 mb-0">Select a circle or table row for course details. Zoom in to separate nearby courses.</p>
+                  <p class="map-hint fg-2 small px-4 sm:px-0 py-2 mb-0">Select a circle or table row for course details. Zoom in to separate nearby courses.</p>
                     ${this.tableContainer}
                 </div>
             </div>
