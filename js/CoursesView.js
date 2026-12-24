@@ -131,8 +131,9 @@ const splitQuery = window.matchMedia('(width >= 1200px)');
 // The popup covers whatever the narrower layouts leave out
 const tableLayouts = {
     phone: {
-        hidden: ['Certificate', 'Measurer', 'Issued', 'Actions'],
-        widths: {'Course Name': 106, 'City': 90}
+        // The city goes under the course name
+        hidden: ['Certificate', 'City', 'Measurer', 'Issued', 'Actions'],
+        widths: {'Course Name': '49%'}
     },
     split: {
         hidden: ['Measurer', 'Issued', 'Actions'],
@@ -320,8 +321,20 @@ export class CoursesView extends LitElement {
             padding-right: 25px !important; /* over Tabulator's table-sm padding */
         }
 
-        .filters-toggle {
+        .filters-toggle,
+        .course-city,
+        .hint-phone,
+        .hint-done .select-hint {
             display: none;
+        }
+
+        .select-hint {
+            font-weight: normal;
+            color: var(--bs-fg-2);
+        }
+
+        #courses-table .tabulator-row:not(.tabulator-group) {
+            cursor: pointer;
         }
 
         .course-search {
@@ -406,8 +419,62 @@ export class CoursesView extends LitElement {
                 border-inline: 0;
             }
 
+            courses-view {
+                --phone-map-height: max(360px, 50svh);
+            }
+
+            #map {
+                height: var(--phone-map-height);
+            }
+
+            .hint-wide {
+                display: none;
+            }
+
+            .hint-phone {
+                display: inline;
+            }
+
+            /* Shows that rows can be tapped */
+            #courses-table .tabulator-cell[tabulator-field="properties.expiresYear"]::after {
+                content: '›' / '';
+                margin-left: auto;
+                font-size: 1.25rem;
+                line-height: 1;
+                color: var(--bs-fg-2);
+            }
+
+            /* Nearly fills the screen, leaving some page to scroll by */
             #courses-table {
+                height: max(400px, 85svh) !important; /* Tabulator sets its own inline */
                 font-size: .875rem;
+            }
+
+            /* Two lines, tall enough to tap */
+            #courses-table .course-name,
+            #courses-table .course-city {
+                display: block;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                line-height: 1.3;
+            }
+
+            #courses-table .course-name {
+                font-size: 1rem;
+            }
+
+            #courses-table .tabulator-cell:is(.length-column, [tabulator-field="properties.expiresYear"]) {
+                display: inline-flex;
+                align-items: center;
+            }
+
+            #courses-table .tabulator-cell.length-column {
+                justify-content: flex-end;
+            }
+
+            .maplibregl-popup-content > .course-popup {
+                /* Half the map, plus courseOffset, less the popup's padding, tip and offset */
+                max-height: min(262px, calc(var(--phone-map-height) / 2 + 32px));
             }
 
             #courses-table .tabulator-cell.length-column {
@@ -433,8 +500,8 @@ export class CoursesView extends LitElement {
             }
 
             .split-layout {
-                /* What's left below the title and filters, less the hint */
-                --split-height: max(480px, calc(100dvh - 220px));
+                /* What's left below the title and filters */
+                --split-height: max(480px, calc(100dvh - 197px));
             }
 
             .split-layout .filter-bar > .input-group {
@@ -443,17 +510,13 @@ export class CoursesView extends LitElement {
 
             .split-layout .map-table-container {
                 display: grid;
-                grid-template: "table map" var(--split-height) "hint hint" auto / clamp(615px, 42%, 640px) minmax(0, 1fr);
+                grid-template: "table map" var(--split-height) / clamp(615px, 42%, 640px) minmax(0, 1fr);
                 column-gap: .75rem;
             }
 
             .split-layout #map {
                 grid-area: map;
                 height: 100%;
-            }
-
-            .split-layout .map-hint {
-                grid-area: hint;
             }
 
             .split-layout #courses-table {
@@ -567,6 +630,7 @@ export class CoursesView extends LitElement {
         this.tableContainer = document.createElement("div")
         this.tableContainer.id = "courses-table";
         this.tableContainer.classList.add("table-sm")
+        this.tableContainer.classList.toggle('hint-done', sessionStorage.getItem('hintDone') === 'true');
         this.geolocationCoordinates = null;
     }
 
@@ -1218,7 +1282,7 @@ export class CoursesView extends LitElement {
             initialSort: this.sorts,
             initialFilter: this.filters,
             initialHeaderFilter: this.headerFilters,
-            footerElement: "<footer class='tabulator-footer fg-2 fw-normal'><span>Showing <span id='after-filter-count'></span> of <span id='course-count'></span> courses</span></footer>",
+            footerElement: "<footer class='tabulator-footer fg-2 fw-normal'><span>Showing <span id='after-filter-count'></span> of <span id='course-count'></span> courses</span> <span class='select-hint'>· <span class='hint-wide'>Select one</span><span class='hint-phone'>Tap</span> for details</span></footer>",
             columns: [
                 {
                     title: "Certificate",
@@ -1242,8 +1306,9 @@ export class CoursesView extends LitElement {
                     headerSort: false,
                     headerFilter: true,
                     formatter: function (cell) {
-                        const {name, nameAbbreviated} = cell.getRow().getData().properties;
-                        return `<span title="${escapeHtml(name)}">${escapeHtml(nameAbbreviated)}</span>`;
+                        const {name, nameAbbreviated, city} = cell.getRow().getData().properties;
+                        return `<span class="course-name" title="${escapeHtml(name)}">${escapeHtml(nameAbbreviated)}</span>` +
+                            `<span class="course-city fg-2">${escapeHtml(city)}</span>`;
                     },
                     width: widths['Course Name']
                 },
@@ -1313,6 +1378,7 @@ export class CoursesView extends LitElement {
                 }] : []),
                 {
                     title: "City", field: "properties.city", headerSort: false, width: widths['City'],
+                    visible: !hidden.includes('City'),
                     formatter: truncatedText,
                     headerFilter: true, headerFilterFunc: "="
                 },
@@ -1435,6 +1501,7 @@ export class CoursesView extends LitElement {
             this.map.flyTo({
                 center: center,
                 zoom: 15,
+                offset: this.courseOffset,
                 duration: 2500
             });
         });
@@ -1511,6 +1578,11 @@ export class CoursesView extends LitElement {
             else column.show();
         }
         this.table.redraw(true);
+    }
+
+    // The shorter phone map needs the course below center so the popup fits above it
+    get courseOffset() {
+        return phoneQuery.matches ? [0, 88] : [0, 0];
     }
 
     selectOpenCourseRow() {
@@ -1834,6 +1906,7 @@ export class CoursesView extends LitElement {
             this.map.flyTo({
                 center: coordinates,
                 zoom: 15,
+                offset: this.courseOffset,
                 duration: 1000
             });
         }
@@ -1882,6 +1955,9 @@ export class CoursesView extends LitElement {
                 history.replaceState(history.state, '', location.pathname + location.search);
             }
             if (this.mapLoaded && this.openCourse) {
+                // Opening a course shows they know how, unless a shared link opened it on load
+                sessionStorage.setItem('hintDone', 'true');
+                this.tableContainer.classList.add('hint-done');
                 this.openPopupFromHash({moveCamera: this.keepCameraForCourse !== this.openCourse});
             }
             this.keepCameraForCourse = undefined;
@@ -2004,7 +2080,6 @@ export class CoursesView extends LitElement {
 
                 <div class="map-table-container">
                   <div id="map"></div>
-                  <p class="map-hint fg-2 small px-4 sm:px-0 py-2 mb-0">Select a circle or table row for course details. Zoom in to separate nearby courses.</p>
                     ${this.tableContainer}
                 </div>
             </div>
