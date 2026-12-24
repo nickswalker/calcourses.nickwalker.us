@@ -6998,7 +6998,7 @@
         "visibility": "visible"
       },
       "paint": {
-        "line-color": ["case", ["get", "expired"], "#767676", "#AB2129"],
+        "line-color": ["case", ["get", "expired"], "#6A35B0", "#AB2129"],
         "line-width": [
           "interpolate",
           ["linear"],
@@ -7025,32 +7025,20 @@
         "circle-color": [
           "case",
           ["get", "approximate"], "rgba(0, 0, 0, 0)",
-          "#767676"
+          "#6A35B0"
         ],
         "circle-radius": [
           "interpolate",
           ["linear"],
           ["zoom"],
-          2, 1,
-          3, 1.75,
-          10, 3
+          2, 1.75,
+          3, 2.5,
+          10, 3.5
         ],
-        "circle-opacity": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          2, 0.7,
-          10, 0.8
-        ],
+        "circle-opacity": 0.9,
         "circle-stroke-width": 1.5,
-        "circle-stroke-color": "#767676",
-        "circle-stroke-opacity": [
-          "interpolate",
-          ["linear"],
-          ["zoom"],
-          2, 0.7,
-          10, 0.8
-        ]
+        "circle-stroke-color": "#6A35B0",
+        "circle-stroke-opacity": 0.9
       },
       "maxzoom": 10
     },
@@ -7076,7 +7064,7 @@
       "paint": {
         "text-color": [
           "case",
-          ["get", "approximate"], "#767676",
+          ["get", "approximate"], "#6A35B0",
           "#FFFFFF"
         ]
       },
@@ -7126,7 +7114,7 @@
       "source": "course-points",
       "filter": ["has", "point_count"],
       "paint": {
-        "circle-color": ["case", ["==", ["get", "active"], 0], "#767676", "#AB2129"],
+        "circle-color": ["case", ["==", ["get", "active"], 0], "#6A35B0", "#AB2129"],
         "circle-radius": [
           "interpolate",
           ["linear"],
@@ -7165,7 +7153,7 @@
         "circle-color": [
           "case",
           ["get", "approximate"], "rgba(0, 0, 0, 0)",
-          ["case", ["get", "expired"], "#767676", "#AB2129"]
+          ["case", ["get", "expired"], "#6A35B0", "#AB2129"]
         ],
         "circle-radius": [
           "interpolate",
@@ -7176,7 +7164,7 @@
           25, 8
         ],
         "circle-stroke-width": 2,
-        "circle-stroke-color": ["case", ["get", "expired"], "#767676", "#AB2129"]
+        "circle-stroke-color": ["case", ["get", "expired"], "#6A35B0", "#AB2129"]
       },
       "minzoom": 10
     },
@@ -7205,7 +7193,7 @@
       "paint": {
         "text-color": [
           "case",
-          ["get", "approximate"], "#767676",
+          ["get", "approximate"], "#6A35B0",
           "#FFFFFF"
         ]
       },
@@ -7231,7 +7219,7 @@
         "text-size": 12
       },
       "paint": {
-        "text-color": ["case", ["get", "expired"], "#595959", "#78171c"],
+        "text-color": ["case", ["get", "expired"], "#4B2580", "#78171c"],
         "text-halo-color": "white",
         "text-halo-width": 1,
         "text-opacity": ["case", ["get", "expired"], 0.85, 1.0]
