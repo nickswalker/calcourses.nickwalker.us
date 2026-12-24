@@ -194,6 +194,7 @@ export class CoursesView extends LitElement {
 
         .maplibregl-map {
             height: 100%;
+            font-family: inherit;
         }
 
         #courses-table .tabulator-row.tabulator-group {
@@ -283,9 +284,25 @@ export class CoursesView extends LitElement {
             flex: 1 1 15rem;
         }
 
+        .map-legend-toggle[aria-pressed="true"],
+        .map-legend-toggle[aria-pressed="true"]:hover {
+            background-color: var(--bs-bg-body, #fff);
+            border-color: var(--bs-fg-2);
+            color: var(--bs-fg-body, #212529);
+        }
+
         .map-legend-toggle[aria-pressed="false"] {
-            opacity: .48;
+            border-style: dashed;
             text-decoration: line-through;
+        }
+
+        .map-legend-toggle[aria-pressed="false"] > span {
+            opacity: .45;
+        }
+
+        .map-legend .map-legend-toggle[aria-pressed="true"]::after {
+            content: '✓' / '';
+            font-weight: bold;
         }
 
         .map-legend-label {
@@ -1705,8 +1722,8 @@ export class CoursesView extends LitElement {
                     <div class="map-legend d-flex flex-wrap align-items-center gap-3 w-100 border-top pt-3 fg-2 small" aria-label="Map legend">
                       <span class="fw-semibold fg-1">Map key</span>
                       <button type="button" class=${legendButtonClass} aria-pressed=${this.showStreetLocations}
-                              title="Show or hide street locations" @click=${() => this.toggleLegendItem('street')}>
-                        <span class="course-circle"></span>Street location
+                              title="Show or hide exact locations" @click=${() => this.toggleLegendItem('street')}>
+                        <span class="course-circle"></span>Exact location
                       </button>
                       <button type="button" class=${legendButtonClass} aria-pressed=${this.showApproximateLocations}
                               title="Show or hide approximate locations" @click=${() => this.toggleLegendItem('approximate')}>
@@ -1726,7 +1743,7 @@ export class CoursesView extends LitElement {
                   <div class="alert d-block theme-info py-2 mb-2" role="status">
                     Reviewing ${this.reviewData.filter(feature => feature.properties.role === 'review' && feature.properties.reviewStatus === 'pending').length} proposed candidates and ${this.reviewData.filter(feature => feature.properties.role === 'review' && feature.properties.reviewStatus === 'accepted').length} accepted records:
                     <span class="review-key review-key-original"></span> original precise,
-                    <span class="review-key review-key-original-approximate"></span> original approximate,
+                    <span class="review-key review-key-original-approximate review-key-approximate"></span> original approximate,
                     <span class="review-line"></span> displacement. Click a point or line for evidence.
                     <span class="review-status-filters">
                       <button type="button" class=${legendButtonClass} aria-pressed=${this.showProposedReviews}
