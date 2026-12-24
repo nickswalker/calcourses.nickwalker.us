@@ -58,6 +58,12 @@
       .badge-subtle.theme-warning {
           --bs-badge-color: var(--bs-warning-fg-emphasis);
       }
+      /* Fits long Canadian certificate numbers in the table beside the map */
+      @font-face {
+          font-family: "Roboto Condensed";
+          font-display: swap;
+          src: url("https://cdn.jsdelivr.net/npm/@fontsource/roboto-condensed@5.3.1/files/roboto-condensed-latin-400-normal.woff2") format("woff2");
+      }
       /* Two border grays: --bs-border-color for controls, --divider between content */
       :root {
           --divider: #dee2e6;

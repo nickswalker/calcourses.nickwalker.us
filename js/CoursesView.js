@@ -136,7 +136,7 @@ const tableLayouts = {
     },
     split: {
         hidden: ['Measurer', 'Issued', 'Actions'],
-        widths: {'Certificate': 122, 'Course Name': 148, 'City': 105}
+        widths: {'Certificate': 132, 'Course Name': 148, 'City': 105}
     },
     full: {
         hidden: [],
@@ -443,7 +443,7 @@ export class CoursesView extends LitElement {
 
             .split-layout .map-table-container {
                 display: grid;
-                grid-template: "table map" var(--split-height) "hint hint" auto / clamp(605px, 42%, 640px) minmax(0, 1fr);
+                grid-template: "table map" var(--split-height) "hint hint" auto / clamp(615px, 42%, 640px) minmax(0, 1fr);
                 column-gap: .75rem;
             }
 
@@ -461,6 +461,20 @@ export class CoursesView extends LitElement {
                 height: 100% !important; /* Tabulator sets its own inline */
                 min-width: 0;
                 margin: 0;
+            }
+
+            .split-layout .tabulator-cell[tabulator-field="properties.certificateId"] {
+                font-family: "Roboto Condensed", "Arial Narrow", sans-serif;
+                font-size: 15px;
+            }
+
+            /* Safari can use the system font's own condensed width, which runs slightly wider */
+            @supports (font: -apple-system-body) {
+                .split-layout .tabulator-cell[tabulator-field="properties.certificateId"] {
+                    font-family: system-ui, -apple-system, sans-serif;
+                    font-stretch: condensed;
+                    font-size: 14px;
+                }
             }
 
             /* The search box covers these */
