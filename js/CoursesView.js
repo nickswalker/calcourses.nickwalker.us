@@ -144,6 +144,11 @@ const tableLayouts = {
     }
 };
 const responsiveColumns = tableLayouts.phone.hidden;
+// Views reached by link that narrow the courses, keyed by URL parameter
+const viewFilters = {
+    linesOnly: {field: 'properties.hasLine', label: 'Measured lines only'},
+    approximateOnly: {field: 'properties.approximate', label: 'Approximate only'}
+};
 const tableFieldLabels = {certificateId: 'Certificate', nameAbbreviated: 'Name', measurer: 'Measurer', year: 'Issued'};
 
 function escapeHtml(value) {
@@ -384,7 +389,7 @@ export class CoursesView extends LitElement {
             }
 
             .course-search {
-                flex-basis: 0;
+                flex-basis: 60%; /* leaves room for the Filters button, and wraps any pills */
             }
 
             /* The search box covers this */
@@ -612,14 +617,10 @@ export class CoursesView extends LitElement {
                 this.openCourse = urlHash.substring(1);
             }
         })
-        const approximateOnly = urlParams.get('approximateOnly');
-        if (approximateOnly) {
-            this.approximateOnly = approximateOnly === 'true';
-            this.filters = this.filters.filter(filter => filter.field !== "properties.approximate");
+        this.approximateOnly = urlParams.get('approximateOnly') === 'true';
+        this.filters = this.filters.filter(filter => filter.field !== "properties.approximate");
+        if (this.approximateOnly) {
             this.filters.push({field: "properties.approximate", type: "=", value: true});
-        } else {
-            this.approximateOnly = false;
-            this.filters = this.filters.filter(filter => filter.field !== "properties.approximate");
         }
         this.filters = this.filters.filter(filter =>
             filter.field !== "properties.hasLine" && filter.field !== "properties.expired"
@@ -1693,13 +1694,29 @@ export class CoursesView extends LitElement {
         this.table.setHeaderFilterValue("properties.city", input.value);
     }
 
+    removeViewFilter(name) {
+        const {field} = viewFilters[name];
+        this[name] = false;
+        this.filters = this.filters.filter(filter => filter.field !== field);
+        this.table.removeFilter(field, '=', true);
+    }
+
+    get exitReviewUrl() {
+        const url = new URL(window.location.href);
+        for (const name of ['locationReview', 'proposed', 'accepted']) url.searchParams.delete(name);
+        return url.href;
+    }
+
     clearFilters() {
         this.showStreetLocations = this.showApproximateLocations = this.showExpiredCourses = true;
         this.showProposedReviews = this.showAcceptedReviews = true;
-        // Keep the current dataset (review, lines only, etc.) and sorting.
+        // Keep review mode and sorting.
         this.pendingFilterZoom = this.mapLoaded;
         clearTimeout(this.searchTimer);
         this.searchText = '';
+        for (const name of Object.keys(viewFilters)) {
+            if (this[name]) this.removeViewFilter(name);
+        }
         this.table.clearHeaderFilter();
     }
 
@@ -1755,6 +1772,10 @@ export class CoursesView extends LitElement {
         setNonDefaultBoolean('street', this.showStreetLocations);
         setNonDefaultBoolean('approximate', this.showApproximateLocations);
         setNonDefaultBoolean('expired', this.showExpiredCourses);
+
+        for (const name of Object.keys(viewFilters)) {
+            if (!this[name]) url.searchParams.delete(name);
+        }
 
         const search = this.searchText.trim();
         if (search) url.searchParams.set('q', search);
@@ -1899,6 +1920,12 @@ export class CoursesView extends LitElement {
                         </datalist>
                     </div>
                     <button type="button" class="location-filter btn btn-outline theme-secondary" @click=${this.clearFilters}>Clear filters</button>
+                    ${map(Object.keys(viewFilters).filter(name => this[name]), name => html`
+                        <button type="button" class="btn btn-sm btn-outline theme-secondary rounded-pill"
+                                title="Remove this filter" @click=${() => this.removeViewFilter(name)}>
+                            ${viewFilters[name].label} <span aria-hidden="true">×</span>
+                        </button>
+                    `)}
                     ${map(this.extraFilters, name => html`
                         <button type="button" class="btn btn-sm btn-outline theme-secondary rounded-pill"
                                 title="Remove this filter"
@@ -1933,6 +1960,7 @@ export class CoursesView extends LitElement {
                     <span class="review-key review-key-original"></span> original precise,
                     <span class="review-key review-key-original-approximate review-key-approximate"></span> original approximate,
                     <span class="review-line"></span> displacement. Click a point or line for evidence.
+                    <a href=${this.exitReviewUrl}>Exit review</a>
                     <span class="review-status-filters">
                       <button type="button" class=${legendButtonClass} aria-pressed=${this.showProposedReviews}
                               title="Show or hide proposed locations" @click=${() => this.toggleLegendItem('proposed')}>
