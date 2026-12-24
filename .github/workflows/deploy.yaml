@@ -1,12 +1,14 @@
-name: Weekly Data Preparation and Deployment
+name: Data Preparation and Deployment
+
+# Keep schedules out of this file. GitHub disables scheduled workflows after 60 days
+# without repo activity, which would stop pushes from deploying too. See weekly.yaml.
 
 on:
   push:
     branches:
       - main
-  schedule:
-    # Runs at 16:00 on Monday (UTC) or 9 pacific
-    - cron: '0 16 * * 1'
+  # Lets weekly.yaml run this
+  workflow_call:
   # Allows manual triggering of the workflow
   workflow_dispatch:
 

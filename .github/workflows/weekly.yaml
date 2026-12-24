@@ -1,0 +1,18 @@
+name: Weekly Data Refresh
+
+# GitHub disables this after 60 days without repo activity. To turn it back on:
+#   gh workflow enable weekly.yaml
+
+on:
+  schedule:
+    # Runs at 16:00 on Monday (UTC) or 9 pacific
+    - cron: '0 16 * * 1'
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    uses: ./.github/workflows/deploy.yaml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
