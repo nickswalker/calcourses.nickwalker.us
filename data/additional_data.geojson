@@ -60,24 +60,17 @@
     {
       "type": "Feature",
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            -79.986111,
-            40.457222
-          ],
-          [
-            -79.988611,
-            40.455278
-          ]
+          -79.988556,
+          40.455233
         ]
       },
       "properties": {
         "certificateId": "PA18001MW",
         "confidence": "high",
         "certifiedMeters": 300.0,
-        "measuredMeters": 302.4,
-        "evidence": "Map prints WGS84 coordinates for Point B (40\u00b027'18.84\"N, 79\u00b059'18.80\"W), the south end near the boat-ramp fire hydrant on River Ave. Point A (north end, 2' west of fire hydrant 887H) has no printed coordinate; its coordinate is a 300m projection up River Ave from B, consistent with the map's 300m course length and the 302.4m measured separation.",
+        "evidence": "Map title prints a single WGS84 coordinate, 40\u00b027'18.84\"N 79\u00b059'18.80\"W (not tied to Point A or B), beside the River Ave course near the boat-ramp fire hydrant. Published as a Point at that coordinate; only one coordinate is printed, so no endpoints are inferred.",
         "streets": [
           "River Ave"
         ],
@@ -987,26 +980,20 @@
     {
       "type": "Feature",
       "geometry": {
-        "type": "LineString",
+        "type": "Point",
         "coordinates": [
-          [
-            -119.4873611,
-            49.8977778
-          ],
-          [
-            -119.4836667,
-            49.8965
-          ]
+          -123.459668,
+          48.459154
         ]
       },
       "properties": {
         "certificateId": "BC-2013-029-BDC",
         "confidence": "high",
         "certifiedMeters": 300.0,
-        "measuredMeters": 300.4,
-        "evidence": "Both endpoint coordinates are literally printed in degrees/minutes/seconds on the Atkins Trail map and parse to a 300.4m separation.",
+        "evidence": "Replaces an earlier record whose 'printed' coordinates (in Kelowna) do not appear on the certificate. The scanned map places the course on the paved Galloping Goose Regional Trail below Atkins Road, View Royal (Victoria), with the west endpoint 167.2 m east of the Six Mile Road overpass wooden deck. This Point is 317.2 m (167.2 m + half the course) east along the OSM trail from the deck's east end (way 25944968); the resulting 300 m stretch is straight, matching the map's '300m clear sight'. No coordinates are printed on the map, so a Point, not endpoints.",
         "streets": [
           "Galloping Goose Regional Trail",
+          "Six Mile Road",
           "Atkins Road"
         ],
         "approximate": false,
@@ -1711,11 +1698,11 @@
         "coordinates": [
           [
             -122.20676,
-            37.771185
+            37.77185
           ],
           [
             -122.2033,
-            37.771184
+            37.77184
           ]
         ]
       },
@@ -1724,7 +1711,7 @@
         "confidence": "high",
         "certifiedMeters": 304.8,
         "measuredMeters": 304.1,
-        "evidence": "Ambiguous scan inspected page by page: page 1 is the Bancroft Avenue map and page 2 the certificate. The map literally prints coordinates for both endpoints: west PK nail 37.771185, -122.20676 and east PK nail 37.771184, -122.20330; parsed directly, their 304.1 m separation agrees with the certified 304.8 m.",
+        "evidence": "Map page 1 prints 'Endpoints Lat-Long within 10 feet': West-PK-Nail 37.77185, -122.20676 and East-PK-Nail 37.77184, -122.20330; parsed directly (an earlier transcription inserted an extra digit into both latitudes, 37.771185/37.771184, placing the line 68 m off Bancroft Avenue). Separation 304.1 m vs certified 304.8 m.",
         "streets": [
           "Bancroft Avenue",
           "50th Avenue",
@@ -1812,7 +1799,7 @@
         "confidence": "high",
         "certifiedMeters": 304.8,
         "measuredMeters": 304.8,
-        "evidence": "Ambiguous scan inspected page by page: page 1 is the Floyd Avenue map and page 2 the certificate. The map literally prints approximate coordinates at both endpoints: N39.65672 W104.96871 by Franklin Street and N39.65671 W104.96515 by High Street; parsed directly, their 304.8 m separation exactly matches the certified distance.",
+        "evidence": "Map page 1 prints approximate coordinates N39.65672\u00b0 W104.96871\u00b0 (west end, by Franklin Street) and N39.65671\u00b0 W107.96515\u00b0 (east end, by High Street). The east longitude's W107 is a typo for W104 (3\u00b0 away on a 305 m course); with that correction the ends are 304.8 m apart, exactly the certified distance.",
         "streets": [
           "Floyd Avenue",
           "Franklin Street",
@@ -2025,7 +2012,7 @@
         "confidence": "high",
         "certifiedMeters": 304.8,
         "measuredMeters": 303.9,
-        "evidence": "North and south endpoint coordinates are printed on the map as degree-plus-decimal-minute notation (42\u00b040.073\u2032 N, 83\u00b003.857\u2032 W and 42\u00b039.909\u2032 N, 83\u00b003.857\u2032 W); parsed directly.",
+        "evidence": "Map prints malformed values N 42\u00b0 40' 073\" W 83\u00b0 03' 857\" (north end) and N 43\u00b0 39' 909\" W 83\u00b0 03' 857\" (south end). The three-digit 'seconds' are decimal minutes, and the south latitude's 43\u00b0 is a typo for 42\u00b0 (43\u00b0 would put it ~110 km away on a 1000 ft course); read as 42\u00b040.073\u2032N and 42\u00b039.909\u2032N at 83\u00b003.857\u2032W, the ends are 304 m apart, matching the certified length.",
         "streets": [
           "Cedargrove Road",
           "23 Mile Road",
