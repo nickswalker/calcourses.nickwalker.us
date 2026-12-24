@@ -58,6 +58,22 @@
       .badge-subtle.theme-warning {
           --bs-badge-color: var(--bs-warning-fg-emphasis);
       }
+      /* Two border grays: --bs-border-color for controls, --divider between content */
+      :root {
+          --divider: #dee2e6;
+      }
+      .btn-outline.theme-secondary {
+          border-color: var(--bs-border-color);
+      }
+      .input-group-text {
+          background-color: var(--bs-bg-body, #fff);
+      }
+      body > footer .border-top {
+          border-color: var(--divider) !important;
+      }
+      body > footer a:not(:hover, :focus-visible) {
+          text-decoration: none;
+      }
       body {
           padding-top: 1rem;
       }
@@ -112,6 +128,11 @@
       }
       .tabulator .tabulator-footer {
           background-color: var(--bs-bg-2);
+          border-color: var(--divider);
+      }
+      /* Tabulator wraps our footer in another one, which doubled the border */
+      .tabulator .tabulator-footer .tabulator-footer {
+          border: 0;
       }
       .expiration-chart-plot {
           position: relative;
@@ -126,7 +147,7 @@
           fill: #AB2129;
       }
       .expiration-chart-baseline {
-          stroke: var(--bs-border-color);
+          stroke: var(--divider);
           stroke-width: 1;
       }
       .expiration-chart-tick {
@@ -171,7 +192,7 @@
     </courses-view>
 
     <div class="lg:container px-4">
-    <section class="bg-subtle-secondary p-4 my-4 rounded" aria-labelledby="about-heading">
+    <section class="my-5" aria-labelledby="about-heading">
       <h2 id="about-heading" class="h4 mb-3">About Calibration Courses</h2>
       <div class="row">
         <div class="md:col-4">
@@ -187,35 +208,39 @@
           <p>Calibration courses, like race courses, have expiration dates. This map indicates both active and expired courses, with details on each course's certification date, expiration, and exact location when available.</p>
         </div>
       </div>
-      <div class="mt-3">
-        <p class="mb-0"><strong>Resources for Measurers:</strong> If you're interested in becoming a course measurer or need more information about the certification process, visit the <a href="https://rrtc.net/" data-goatcounter-click="ext-rrtc">USATF Road Running Technical Council website</a> (US) or the <a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/" data-goatcounter-click="ext-acroad">Athletics Canada certified courses website</a> (Canada).</p>
-      </div>
     </section>
     </div>
 </main>
 
 <footer class="lg:container px-4 my-5 fg-2 small">
   <div class="row border-top pt-4">
-    <div class="md:col-6 mb-3">
-      <h2 class="h6">Resources</h2>
+    <div class="md:col-4 mb-4">
+      <h2 class="h6">Official sources</h2>
       <ul class="list-unstyled mb-0">
+        <li><a href="https://rrtc.net/" data-goatcounter-click="ext-rrtc">USATF Road Running Technical Council</a></li>
         <li><a href="https://certifiedroadraces.com/search/" data-goatcounter-click="ext-database">USATF course database</a></li>
-        <li><a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/">Athletics Canada course database</a></li>
+        <li><a href="https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/" data-goatcounter-click="ext-acroad">Athletics Canada course database</a></li>
         <li><a href="https://rrtc.net/Calibrations_map/calibration_map.html" data-goatcounter-click="ext-original-map">Original calibration course map</a></li>
       </ul>
     </div>
-    <div class="md:col-6 mb-3">
-      <h2 class="h6">About the data</h2>
-      <p class="mb-1" hidden><a href="https://docs.google.com/spreadsheets/d/137rMUUj72qlMxZXUVvEUF_c1r6dHB6pQqDXmffcnSbc">Data</a> by Mark Neal. Last updated <time datetime=""></time></p>
+    <div class="md:col-4 mb-4">
+      <h2 class="h6">Explore the data</h2>
       <ul class="list-unstyled mb-0">
         <li><a href="?linesOnly=true" data-goatcounter-click="line-courses">Courses with measured lines</a></li>
         <li><a href="?locationReview=true" data-goatcounter-click="location-review">Location review</a></li>
         <li><a href="data/calibration_qa_report.txt" data-goatcounter-click="qa-report">Data quality report</a></li>
+      </ul>
+    </div>
+    <div class="md:col-4 mb-4">
+      <h2 class="h6">About this site</h2>
+      <ul class="list-unstyled mb-0">
+        <li>US courses from <a href="https://docs.google.com/spreadsheets/d/137rMUUj72qlMxZXUVvEUF_c1r6dHB6pQqDXmffcnSbc">Mark Neal's spreadsheet</a></li>
+        <li>Canadian courses from Athletics Canada's listing</li>
         <li><a href="https://github.com/nickswalker/calcourses.nickwalker.us/" data-goatcounter-click="ext-code">Code &amp; feedback</a></li>
       </ul>
     </div>
   </div>
-  <p class="text-center mt-3 mb-0"><a href="https://nickwalker.us/" data-goatcounter-click="ext-nick">Nick Walker</a></p>
+  <p class="mb-0">Made by <a href="https://nickwalker.us/" data-goatcounter-click="ext-nick">Nick Walker</a><span hidden> · Data updated <time datetime=""></time></span></p>
 </footer>
 
 <script type="module">

@@ -218,6 +218,16 @@ export class CoursesView extends LitElement {
             position: sticky;
             top: 0;
             z-index: 3;
+            background-color: var(--bs-bg-2);
+            border-color: var(--divider);
+        }
+
+        #courses-table .tabulator-group .fg-2 {
+            color: var(--bs-fg-2);
+        }
+
+        .filter-bar .map-legend {
+            border-color: var(--divider) !important;
         }
 
         .course-popup {
@@ -238,7 +248,7 @@ export class CoursesView extends LitElement {
 
         .course-list details {
             padding: .4rem 0;
-            border-top: 1px solid var(--bs-border-color);
+            border-top: 1px solid var(--divider);
         }
 
         .course-list summary {
