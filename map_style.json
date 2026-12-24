@@ -7210,7 +7210,7 @@
           "format",
           ["get", "nameAbbreviated"], {},
           "\n", {},
-          ["concat", ["to-string", ["get", "courseLength"]], ["get", "units"]],
+          ["concat", ["to-string", ["get", "courseLength"]], " ", ["get", "units"]],
           { "text-font": ["literal", ["Noto Sans Regular"]]}
         ],
         "text-offset": [0, 0.75],

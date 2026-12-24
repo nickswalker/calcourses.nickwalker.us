@@ -142,7 +142,7 @@ function escapeHtml(value) {
 function courseListToDescription(features, lines) {
     const items = features.map((feature, index) => {
         const {name, courseLength, units, year, expired} = feature.properties;
-        const facts = [`${courseLength}${units}`, year, expired ? 'Expired' : 'Active'].filter(Boolean);
+        const facts = [`${courseLength} ${units}`, year, expired ? 'Expired' : 'Active'].filter(Boolean);
         return `
       <details>
         <summary>${escapeHtml(name)}<br><span class="fg-2 small">${facts.join(' · ')}</span></summary>
@@ -279,6 +279,19 @@ export class CoursesView extends LitElement {
             box-shadow: inset 4px 0 #AB2129;
         }
 
+        #courses-table .tabulator-row-even:not(.tabulator-group, .tabulator-selected, :hover) {
+            background-color: transparent;
+        }
+
+        /* Lines the values up with the heading, which leaves room for the sort arrow */
+        #courses-table .tabulator-cell.length-column {
+            padding-right: 25px !important; /* over Tabulator's table-sm padding */
+        }
+
+        .filters-toggle {
+            display: none;
+        }
+
         .filter-bar > .input-group {
             width: auto;
             flex: 1 1 15rem;
@@ -333,6 +346,16 @@ export class CoursesView extends LitElement {
         }
 
         @media (width < 576px) {
+            .filters-toggle {
+                display: inline-flex;
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .filter-bar:not(.filters-open) > .location-filter {
+                display: none;
+            }
+
             .filter-bar, #map, #courses-table {
                 border-radius: 0;
                 border-inline: 0;
@@ -340,6 +363,10 @@ export class CoursesView extends LitElement {
 
             #courses-table {
                 font-size: .875rem;
+            }
+
+            #courses-table .tabulator-cell.length-column {
+                padding-right: 8px !important;
             }
 
             .expired-year {
@@ -376,6 +403,7 @@ export class CoursesView extends LitElement {
         showStreetLocations: {type: Boolean, state: true},
         showApproximateLocations: {type: Boolean, state: true},
         showExpiredCourses: {type: Boolean, state: true},
+        filtersOpen: {type: Boolean, state: true},
         dataLoading: {type: Boolean, state: true},
         geolocationCoordinates: {type: Array, state: true},
         isGeolocationEnabled: {type: Boolean, state: true},
@@ -406,6 +434,7 @@ export class CoursesView extends LitElement {
         this.locations = [];
         this.mapLoaded = false;
         this.openCourse = undefined;
+        this.filtersOpen = false; // only matters on phones, where the location filters collapse
         this.dataLoading = true;
         this.dataLoadingPromise = new Promise(resolve => {
             this.dataLoadingResolve = resolve;
@@ -1096,7 +1125,7 @@ export class CoursesView extends LitElement {
                         const {name, nameAbbreviated} = cell.getRow().getData().properties;
                         return `<span title="${escapeHtml(name)}">${escapeHtml(nameAbbreviated)}</span>`;
                     },
-                    width: phone ? 116 : 225
+                    width: phone ? 106 : 225
                 },
                 ...(this.reviewMode ? [{
                     title: "Status",
@@ -1192,9 +1221,12 @@ export class CoursesView extends LitElement {
                     field: "properties.courseLengthMeters",
                     sorter: "number",
                     headerSort: true,
+                    hozAlign: "right",
+                    headerHozAlign: "right",
+                    cssClass: "length-column",
                     formatter: function (cell) {
                         const data = cell.getRow().getData()
-                        return data.properties.courseLength + data.properties.units;
+                        return `${data.properties.courseLength} ${data.properties.units}`;
                     }
                 },
                 {
@@ -1209,7 +1241,7 @@ export class CoursesView extends LitElement {
                 },
                 {
                     title: "Expires",
-                    minWidth: phone ? 100 : 115,
+                    minWidth: phone ? 85 : 115,
                     field: "properties.expiresYear",
                     sorter: "number",
                     headerSort: true,
@@ -1504,6 +1536,10 @@ export class CoursesView extends LitElement {
     get selectedState() { return this.headerValue('state'); }
     get selectedLocation() { return this.headerValue('city'); }
 
+    get locationFilterCount() {
+        return [this.selectedCountry, this.selectedState, this.selectedLocation].filter(Boolean).length;
+    }
+
     get extraFilters() {
         return tableFields.filter(name => this.headerValue(name));
     }
@@ -1683,8 +1719,13 @@ export class CoursesView extends LitElement {
                 <style>
                     ${this.constructor.styles}
                 </style>
-                <div class="filter-bar d-flex flex-wrap align-items-center gap-3 bg-2 border rounded p-4 mb-2" role="toolbar" aria-label="Course filters and map legend">
-                    <div class="input-group">
+                <div class="filter-bar ${this.filtersOpen ? 'filters-open' : ''} d-flex flex-wrap align-items-center gap-3 bg-2 border rounded p-4 mb-2" role="toolbar" aria-label="Course filters and map legend">
+                    <button type="button" class="filters-toggle btn btn-outline theme-secondary" aria-expanded=${this.filtersOpen}
+                            @click=${() => this.filtersOpen = !this.filtersOpen}>
+                        Filters${this.locationFilterCount ? ` (${this.locationFilterCount})` : ''}
+                        <span aria-hidden="true">${this.filtersOpen ? '▴' : '▾'}</span>
+                    </button>
+                    <div class="input-group location-filter">
                         <label class="input-group-text" for="countries-select">Country</label>
                         <select class="form-control form-control-caret" id="countries-select" .value=${this.selectedCountry} @change=${this.handleCountryChange}>
                             <option value="">All Countries</option>
@@ -1694,7 +1735,7 @@ export class CoursesView extends LitElement {
                         </select>
                     </div>
 
-                    <div class="input-group">
+                    <div class="input-group location-filter">
                         <label class="input-group-text" for="states-select">State/Province</label>
                         <select class="form-control form-control-caret" id="states-select" .value=${this.selectedState} @change=${e => this.table.setHeaderFilterValue("properties.state", e.target.value)}>
                             <option value="">All States/Provinces</option>
@@ -1704,7 +1745,7 @@ export class CoursesView extends LitElement {
                         </select>
                     </div>
 
-                    <div class="input-group">
+                    <div class="input-group location-filter">
                         <label class="input-group-text" for="locations-select">City</label>
                         <input class="form-control" type="search" list="course-cities" id="locations-select"
                                placeholder="All cities" autocomplete="off" .value=${this.selectedLocation}
@@ -1713,7 +1754,7 @@ export class CoursesView extends LitElement {
                             ${map(this.visibleCities, city => html`<option value=${city}></option>`)}
                         </datalist>
                     </div>
-                    <button type="button" class="btn btn-outline theme-secondary" @click=${this.clearFilters}>Clear filters</button>
+                    <button type="button" class="location-filter btn btn-outline theme-secondary" @click=${this.clearFilters}>Clear filters</button>
                     ${this.extraFilters.length ? html`
                         <span role="status" class="small">${this.extraFilters.length} additional table
                             ${this.extraFilters.length === 1 ? 'filter' : 'filters'} active</span>
@@ -1774,10 +1815,13 @@ export class CoursesView extends LitElement {
 
                 <div class="map-table-container">
                   <div id="map"></div>
+                  <p class="fg-2 small px-4 sm:px-0 py-2 mb-0">Select a circle or table row for course details. Zoom in to separate nearby courses.</p>
                     ${this.tableContainer}
                 </div>
             </div>
-            <div class="lg:container px-4 mt-4"><div class="row">
+            <section class="lg:container px-4 mt-5" aria-labelledby="statistics-heading">
+            <h2 id="statistics-heading" class="h4 mb-3">Statistics</h2>
+            <div class="row">
                 <div class="lg:col-9">
                     ${this.dataLoading ? html`
                                 <div class="spinner-border" role="status" aria-label="Loading"></div>` :
@@ -1790,7 +1834,7 @@ export class CoursesView extends LitElement {
                             html`
                                 <measurer-stats .data="${this.filteredCourses}" .limit="${10}"></measurer-stats>`}
                 </div>
-            </div></div>
+            </div></section>
         `;
     }
 }

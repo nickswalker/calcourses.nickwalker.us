@@ -73,7 +73,7 @@ export class ExpirationChart extends LitElement {
 
         if (active === 0) {
             return html`
-              <h2 class="h4">Active courses by expiration year</h2>
+              <h3 class="h6">Active courses by expiration year</h3>
               <p class="fg-2 mb-0">No active courses in the current selection.</p>`;
         }
 
@@ -93,7 +93,7 @@ export class ExpirationChart extends LitElement {
         const summary = bins.map(bin => `${bin.count} in ${bin.year}`).join(', ');
 
         return html`
-          <h2 class="h4">Active courses by expiration year</h2>
+          <h3 class="h6">Active courses by expiration year</h3>
           <p class="fg-2 small mb-1">
             ${active.toLocaleString()} active ${active === 1 ? 'course' : 'courses'}.
             Certificates are valid for ${VALIDITY_YEARS} years.

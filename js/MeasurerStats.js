@@ -77,7 +77,7 @@ export class MeasurerStats extends LitElement {
 
         return html`
           <div class="measurer-stats-container">
-            <h2 class="h4">Measurers by course count</h2>
+            <h3 class="h6">Measurers by course count</h3>
 
             ${measurerStats.length > 0
                     ? html`
