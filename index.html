@@ -21,6 +21,30 @@
   <meta property="og:url" content="https://calcourses.nickwalker.us/">
   <meta property="og:type" content="website">
 
+  <script>
+      // Follow the system theme unless the visitor picked the other one with the toggle.
+      // Browsers without light-dark() only get the light colors below.
+      (() => {
+          const root = document.documentElement;
+          const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+          const systemTheme = () => darkQuery.matches ? 'dark' : 'light';
+          const canBeDark = CSS.supports('color', 'light-dark(white, black)');
+          const applyTheme = () => {
+              root.dataset.bsTheme = canBeDark ? localStorage.getItem('theme') ?? systemTheme() : 'light';
+          };
+          root.classList.toggle('can-be-dark', canBeDark);
+          applyTheme();
+          darkQuery.addEventListener('change', applyTheme);
+          document.addEventListener('click', e => {
+              if (!e.target.closest('.theme-toggle')) return;
+              const theme = root.dataset.bsTheme === 'dark' ? 'light' : 'dark';
+              // Going back to the system's theme means following it again
+              if (theme === systemTheme()) localStorage.removeItem('theme');
+              else localStorage.setItem('theme', theme);
+              applyTheme();
+          });
+      })();
+  </script>
   <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/maplibre-gl.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/@watergis/maplibre-gl-terradraw@1.15.0/dist/maplibre-gl-terradraw.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -55,6 +79,47 @@
           --bs-link-color: color-mix(in oklch, black 22%, var(--bs-blue-500));
           --bs-primary-bg: var(--bs-link-color);
       }
+      [data-bs-theme="dark"] {
+          --bs-link-color: var(--bs-primary-fg);
+          --bs-primary-bg: color-mix(in oklch, black 22%, var(--bs-blue-500));
+      }
+      /* Bootstrap's colors need light-dark(). Before Chrome 123, Firefox 120 and Safari 17.5
+         they'd all be dropped, so repeat the light values of the ones used here. */
+      @supports not (color: light-dark(white, black)) {
+          :root {
+              --bs-bg-body: #fff;
+              --bs-bg-1: #f6f7f8;
+              --bs-bg-2: #f1f2f3;
+              --bs-bg-3: #e2e5e7;
+              --bs-border-color: #c6cbcf;
+              --bs-fg-body: #171a1d;
+              --bs-fg-1: #2d3136;
+              --bs-fg-2: #444b51;
+              --bs-fg-3: #5d666e;
+              --bs-fg-4: #77828c;
+              --bs-heading-color: #171a1d;
+              --bs-link-color: #005fb6;
+              --bs-primary-contrast: #fff;
+              --bs-primary-focus-ring: #6fc8ff;
+              --bs-secondary-bg: #e2e5e7;
+              --bs-secondary-border: #abb2b8;
+              --bs-secondary-contrast: #171a1d;
+              --bs-secondary-fg: #5d666e;
+              --bs-secondary-focus-ring: #b9bfc4;
+              --bs-info-bg-subtle: #cbf2ff;
+              --bs-info-border: #42d5fd;
+              --bs-info-fg: #008ec4;
+              --bs-info-fg-emphasis: #004865;
+              --bs-success-bg-subtle: #cff1dd;
+              --bs-success-fg: #008c45;
+              --bs-warning-bg-subtle: #fff6d3;
+              --bs-warning-fg-emphasis: #745100;
+              --bs-danger-bg-subtle: #ffdad8;
+              --bs-danger-border: #fa8d8e;
+              --bs-danger-fg: #b61e35;
+              --bs-danger-fg-emphasis: #5e0a17;
+          }
+      }
       .badge-subtle.theme-warning {
           --bs-badge-color: var(--bs-warning-fg-emphasis);
       }
@@ -67,6 +132,20 @@
       /* Two border grays: --bs-border-color for controls, --divider between content */
       :root {
           --divider: #dee2e6;
+          /* These match the map, see mapTheme.js for the dark ones */
+          --course-color: #AB2129;
+          --expired-color: #6A35B0;
+          --expired-text-color: #4B2580;
+          --selected-row-bg: #f6dcdd;
+          --selected-expired-row-bg: #e7def5;
+      }
+      [data-bs-theme="dark"] {
+          --divider: #33383d;
+          --course-color: #EA5A62;
+          --expired-color: #A07BE0;
+          --expired-text-color: #CDB6F7;
+          --selected-row-bg: #4a2427;
+          --selected-expired-row-bg: #382a52;
       }
       .btn-outline.theme-secondary {
           border-color: var(--bs-border-color);
@@ -82,6 +161,15 @@
       }
       body {
           padding-top: 1rem;
+      }
+      .theme-toggle {
+          flex: none;
+          padding-inline: .6rem;
+      }
+      html:not(.can-be-dark) .theme-toggle,
+      [data-bs-theme="light"] .theme-toggle-sun,
+      [data-bs-theme="dark"] .theme-toggle-moon {
+          display: none;
       }
       @media (width < 1024px) {
           h1 {
@@ -109,13 +197,13 @@
       }
       .course-circle-outline {
           background-color: transparent;
-          border: 2px solid #AB2129;
+          border: 2px solid var(--course-color);
       }
       .course-circle {
-          background-color: #AB2129;
+          background-color: var(--course-color);
       }
       .course-expired {
-          background-color: #6A35B0;
+          background-color: var(--expired-color);
       }
       .course-expired::before {
           content: 'X';
@@ -136,6 +224,58 @@
           background-color: var(--bs-bg-2);
           border-color: var(--divider);
       }
+      /* Tabulator's dark theme uses Bootstrap 5's variables */
+      [data-bs-theme="dark"] .tabulator {
+          --bs-body-bg: var(--bs-bg-body);
+          --bs-body-color: var(--bs-fg-body);
+          --bs-secondary-bg: var(--bs-bg-2);
+          --bs-border-color: var(--divider);
+          border-color: var(--divider);
+      }
+      [data-bs-theme="dark"] .tabulator .tabulator-tableholder .tabulator-table {
+          background-color: var(--bs-bg-body);
+      }
+      [data-bs-theme="dark"] .tabulator .tabulator-header .tabulator-col .tabulator-header-filter input {
+          background-color: var(--bs-bg-body);
+          border-color: var(--bs-border-emphasized);
+          color: var(--bs-fg-body);
+      }
+      [data-bs-theme="dark"] .tabulator .tabulator-tableholder .tabulator-placeholder span {
+          color: var(--bs-fg-2);
+      }
+      /* MapLibre only comes with light colors */
+      [data-bs-theme="dark"] :is(.maplibregl-ctrl-group, .maplibregl-popup-content, .maplibregl-ctrl-attrib.maplibregl-compact) {
+          background-color: var(--bs-bg-2);
+          color: var(--bs-fg-body);
+      }
+      [data-bs-theme="dark"] :is(.maplibregl-ctrl-group:not(:empty), .maplibregl-popup-content) {
+          box-shadow: 0 0 0 1px var(--bs-border-color), 0 2px 8px rgba(0, 0, 0, .5);
+      }
+      [data-bs-theme="dark"] .maplibregl-ctrl-group button + button {
+          border-top-color: var(--bs-border-color);
+      }
+      [data-bs-theme="dark"] .maplibregl-ctrl button:not(:disabled):hover {
+          background-color: rgba(255, 255, 255, .1);
+      }
+      [data-bs-theme="dark"] .maplibregl-ctrl-attrib a {
+          color: var(--bs-fg-2);
+      }
+      /* The icons are dark images. Turning the hue back keeps their accent colors. */
+      [data-bs-theme="dark"] :is(.maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button, button[class*="maplibregl-terradraw-"]) {
+          filter: invert(1) hue-rotate(180deg);
+      }
+      [data-bs-theme="dark"] [class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip {
+          border-bottom-color: var(--bs-bg-2);
+      }
+      [data-bs-theme="dark"] [class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip {
+          border-top-color: var(--bs-bg-2);
+      }
+      [data-bs-theme="dark"] .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+          border-right-color: var(--bs-bg-2);
+      }
+      [data-bs-theme="dark"] .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+          border-left-color: var(--bs-bg-2);
+      }
       /* Tabulator wraps our footer in another one, which doubled the border */
       .tabulator .tabulator-footer .tabulator-footer {
           border: 0;
@@ -150,7 +290,7 @@
           overflow: visible;
       }
       .expiration-chart-bar {
-          fill: #AB2129;
+          fill: var(--course-color);
       }
       .expiration-chart-baseline {
           stroke: var(--divider);
@@ -172,7 +312,7 @@
       .expiration-chart-tooltip {
           position: absolute;
           transform: translate(-50%, calc(-100% - 10px));
-          background: rgba(255, 255, 255, .97);
+          background: var(--bs-bg-body);
           border: 1px solid var(--bs-border-color);
           border-radius: 6px;
           padding: 6px 10px;
@@ -187,7 +327,13 @@
 </head>
 <body>
 <header class="lg:container">
-  <h1 class="text-balance mb-2 sm:mb-4">North American Calibration Courses Map</h1>
+  <div class="d-flex align-items-center justify-content-between gap-3 mb-2 sm:mb-4">
+    <h1 class="text-balance mb-0">North American Calibration Courses Map</h1>
+    <button type="button" class="theme-toggle btn btn-sm btn-outline theme-secondary" title="Switch between light and dark" aria-label="Switch between light and dark">
+      <svg class="theme-toggle-moon" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3Z"/></svg>
+      <svg class="theme-toggle-sun" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06"/></svg>
+    </button>
+  </div>
 </header>
 <main>
     <courses-view

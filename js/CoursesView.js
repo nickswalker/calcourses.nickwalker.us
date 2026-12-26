@@ -32,8 +32,16 @@ Tabulator.registerModule([
 import {ExpirationChart} from "./ExpirationChart.js";
 import {MeasurerStats} from "./MeasurerStats.js";
 import {FrameControl} from "./FrameControl.js";
+import {MapTheme} from "./mapTheme.js";
 import {CoordinateOverlayControl} from "./CoordinateOverlayControl.js";
 
+
+/**
+ * Underlines text like the course's line on the map, tying a length to the line's endpoints
+ */
+function markMeasuredLine(text, expired) {
+    return `<span class="measured-line${expired ? ' measured-line-expired' : ''}" title="Measured line shown on the map">${text}</span>`;
+}
 
 /**
  * Convert a map feature to HTML description for the popup
@@ -45,14 +53,15 @@ function featureToDescription(feature, line, {heading = true} = {}) {
         ? [line.geometry.coordinates[0], line.geometry.coordinates.at(-1)]
             .map(([lng, lat]) => `${lat.toFixed(6)}, ${lng.toFixed(6)}`)
         : [];
+    const length = `${properties.courseLength} ${properties.units}`;
     return `
     ${heading ? `
       <h5 class="lh-1 mb-2 pe-3">${escapeHtml(properties.name)}</h5>
       <div class="d-flex align-items-center gap-2 mb-2">
-        <strong>${properties.courseLength} ${properties.units}</strong>
+        <span>${line ? markMeasuredLine(length, properties.expired) : length}</span>
         ${properties.expired
-            ? '<span class="badge badge-subtle theme-secondary">Expired</span>'
-            : '<span class="badge badge-subtle theme-success">Active</span>'}
+            ? '<span class="badge expired-badge"><span class="course-expired"></span>Expired</span>'
+            : ''}
       </div>` : ''}
       <dl class="course-facts">
         <dt>Certificate</dt>
@@ -63,7 +72,7 @@ function featureToDescription(feature, line, {heading = true} = {}) {
         <dt>Certified</dt>
         <dd>${properties.year}, ${properties.expired ? 'expired' : 'expires'} ${properties.expiresYear}</dd>` : ''}
         ${line ? `
-        <dt>Endpoints<br>
+        <dt>${markMeasuredLine('Endpoints', properties.expired)}<br>
           <button type="button" class="course-copy" data-copy="${endpoints.join('\n')}" title="Copy endpoint coordinates">Copy</button></dt>
         <dd>${endpoints.join('<br>')}</dd>` : ''}
       </dl>
@@ -137,11 +146,11 @@ const tableLayouts = {
     },
     split: {
         hidden: ['Measurer', 'Issued', 'Actions'],
-        widths: {'Certificate': 132, 'Course Name': 148, 'City': 105}
+        widths: {'Certificate': 132, 'Course Name': 175, 'City': 105, 'Expires': 88}
     },
     full: {
         hidden: [],
-        widths: {'Certificate': 165, 'Course Name': 225, 'City': 160}
+        widths: {'Certificate': 165, 'Course Name': 225, 'City': 160, 'Expires': 115}
     }
 };
 const responsiveColumns = tableLayouts.phone.hidden;
@@ -165,7 +174,8 @@ function escapeHtml(value) {
 function courseListToDescription(features, lines) {
     const items = features.map((feature, index) => {
         const {name, courseLength, units, year, expired} = feature.properties;
-        const facts = [`${courseLength} ${units}`, year, expired ? 'Expired' : 'Active'].filter(Boolean);
+        const length = `${courseLength} ${units}`;
+        const facts = [lines[index] ? markMeasuredLine(length, expired) : length, year, expired ? '<span class="expired-text">Expired</span>' : ''].filter(Boolean);
         return `
       <details>
         <summary>${escapeHtml(name)}<br><span class="fg-2 small">${facts.join(' · ')}</span></summary>
@@ -307,9 +317,20 @@ export class CoursesView extends LitElement {
 
         #courses-table .tabulator-row.tabulator-selected,
         #courses-table .tabulator-row.tabulator-selected:hover {
-            background-color: #f6dcdd;
+            background-color: var(--selected-row-bg);
             color: inherit;
-            box-shadow: inset 4px 0 #AB2129;
+            box-shadow: inset 4px 0 var(--course-color);
+        }
+
+        /* Matches the course's dot on the map */
+        #courses-table .tabulator-row.tabulator-selected:has(.course-expired) {
+            background-color: var(--selected-expired-row-bg);
+            box-shadow: inset 4px 0 var(--expired-color);
+        }
+
+        /* Tabulator's dark theme colors cells, which would cover the row's color */
+        #courses-table .tabulator-row .tabulator-cell {
+            background-color: transparent;
         }
 
         #courses-table .tabulator-row-even:not(.tabulator-group, .tabulator-selected, :hover) {
@@ -321,6 +342,7 @@ export class CoursesView extends LitElement {
             padding-right: 25px !important; /* over Tabulator's table-sm padding */
         }
 
+        #courses-table .course-expired,
         .filters-toggle,
         .course-city,
         .hint-phone,
@@ -389,10 +411,41 @@ export class CoursesView extends LitElement {
             font-size: 10px;
         }
 
+        .expired-text,
+        .expired-badge {
+            color: var(--expired-text-color);
+        }
+
+        .expired-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .3em;
+            background: var(--selected-expired-row-bg);
+        }
+
+        .expired-badge .course-expired {
+            width: 12px;
+            height: 12px;
+            margin: 0;
+        }
+
+        .expired-badge .course-expired::before {
+            font-size: 9px;
+        }
+
+        .measured-line {
+            text-decoration: underline 2px var(--course-color);
+            text-underline-offset: 3px;
+        }
+
+        .measured-line-expired {
+            text-decoration-color: var(--expired-color);
+        }
+
         .course-line-key {
             display: inline-block;
             width: 20px;
-            border-top: 3px solid #AB2129;
+            border-top: 3px solid var(--course-color);
             margin-right: 5px;
         }
 
@@ -494,9 +547,12 @@ export class CoursesView extends LitElement {
                 padding-inline: 1.5rem !important;
             }
 
+            body:has(.split-layout) > header > div {
+                margin-bottom: .75rem !important;
+            }
+
             body:has(.split-layout) > header h1 {
                 font-size: 1.75rem;
-                margin-bottom: .75rem !important;
             }
 
             .split-layout {
@@ -538,6 +594,26 @@ export class CoursesView extends LitElement {
                     font-stretch: condensed;
                     font-size: 14px;
                 }
+            }
+
+            /* The map key's symbol takes less room than the word, which stays for screen readers */
+            .split-layout #courses-table .course-expired {
+                display: inline-block;
+                width: 14px;
+                height: 14px;
+                margin: -2px 0 0 6px;
+            }
+
+            .split-layout #courses-table .course-expired::before {
+                font-size: 10px;
+            }
+
+            .split-layout #courses-table .expired-label {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
             }
 
             /* The search box covers these */
@@ -885,14 +961,27 @@ export class CoursesView extends LitElement {
         const pitch = Number(sessionStorage.getItem('mapPitch')) || 0;
         const bearing = Number(sessionStorage.getItem('mapBearing')) || 0;
 
-        this.map = new maplibregl.Map({
-            container: this.querySelector('#map'),
-            style: this.styleUrl,
-            ...view,
-            pitch,
-            bearing,
-            maxZoom: 18
-        });
+        const container = this.querySelector('#map');
+        try {
+            this.map = new maplibregl.Map({
+                container,
+                style: this.styleUrl,
+                ...view,
+                pitch,
+                bearing,
+                maxZoom: 18
+            });
+        } catch (error) {
+            // MapLibre throws without WebGL2. The table and filters still work without a map.
+            console.error('Error creating map:', error);
+            const message = document.createElement('p');
+            message.className = 'd-flex h-100 align-items-center justify-content-center text-center bg-2 rounded p-4 mb-0';
+            message.setAttribute('role', 'status');
+            message.textContent = "The map couldn't be displayed. It needs WebGL2, which may be turned off or unsupported in this browser.";
+            container.replaceChildren(message);
+            this.tableContainer.classList.add('hint-done'); // Course details open on the map
+            return;
+        }
 
         this.map.addControl(new maplibregl.NavigationControl(), 'top-right');
         this.map.addControl(new maplibregl.FullscreenControl(), 'top-right');
@@ -932,6 +1021,13 @@ export class CoursesView extends LitElement {
 
         this.frameControl = new FrameControl();
         this.map.addControl(this.frameControl);
+
+        const mapTheme = new MapTheme(this.map);
+        this.map.once('style.load', () => {
+            mapTheme.apply();
+            new MutationObserver(() => mapTheme.apply())
+                .observe(document.documentElement, {attributeFilter: ['data-bs-theme']});
+        });
 
         // Set up event listeners after map loads
         this.map.on('load', () => {
@@ -1047,6 +1143,8 @@ export class CoursesView extends LitElement {
                         '#FFFFFF']
                 }
             });
+
+            mapTheme.apply(); // to the review layers
 
             const reviewProposalLayerIds = ['location-review-proposals', 'location-review-proposal-lines'];
             reviewProposalLayerIds.forEach(layerId => this.map.on('mouseenter', layerId, () => {
@@ -1262,7 +1360,6 @@ export class CoursesView extends LitElement {
             const text = escapeHtml(cell.getValue());
             return `<span title="${text}">${text}</span>`;
         };
-        const phone = phoneQuery.matches;
         const {hidden, widths} = tableLayouts[this.tableLayout];
         // Widths are explicit because Tabulator only measures the rows it has rendered so far
         this.table = new Tabulator(this.tableContainer, {
@@ -1411,8 +1508,9 @@ export class CoursesView extends LitElement {
                     headerHozAlign: "right",
                     cssClass: "length-column",
                     formatter: function (cell) {
-                        const data = cell.getRow().getData()
-                        return `${data.properties.courseLength} ${data.properties.units}`;
+                        const {courseLength, units, hasLine, expired} = cell.getRow().getData().properties;
+                        const length = `${courseLength} ${units}`;
+                        return hasLine ? markMeasuredLine(length, expired) : length;
                     }
                 },
                 {
@@ -1427,12 +1525,13 @@ export class CoursesView extends LitElement {
                 },
                 {
                     title: "Expires",
-                    minWidth: phone ? 85 : 115,
+                    minWidth: 85,
+                    width: widths['Expires'],
                     field: "properties.expiresYear",
                     sorter: "number",
                     headerSort: true,
                     formatter: cell => cell.getRow().getData().properties.expired
-                        ? `<span class="fg-2">Expired<span class="expired-year"> ${cell.getValue()}</span></span>`
+                        ? `<span class="fg-2"><span class="expired-label">Expired </span><span class="expired-year">${cell.getValue()}</span><span class="course-expired" title="Expired"></span></span>`
                         : cell.getValue() ?? ''
                 },
                 {
@@ -1494,11 +1593,11 @@ export class CoursesView extends LitElement {
         // Handle row clicks to fly map to location
         this.table.on("rowClick", (e, row) => {
             if (e.target.closest('a')) return; // Let certificate and map links just be links
-            this.map.getContainer().scrollIntoView({behavior: 'smooth', block: 'nearest'});
+            this.map?.getContainer().scrollIntoView({behavior: 'smooth', block: 'nearest'});
             const rowData = row.getData();
             const center = rowData.geometry.coordinates;
             this.openCourse = rowData.properties.certificateId;
-            this.map.flyTo({
+            this.map?.flyTo({
                 center: center,
                 zoom: 15,
                 offset: this.courseOffset,
@@ -1927,7 +2026,7 @@ export class CoursesView extends LitElement {
     }
 
     updated(changedProperties) {
-        if (!this.map) {
+        if (!this.table) {
             return;
         }
 
@@ -2038,7 +2137,7 @@ export class CoursesView extends LitElement {
                               title="Show or hide expired courses" @click=${() => this.toggleLegendItem('expired')}>
                         <span class="course-expired"></span>Expired
                       </button>
-                      <span class="map-legend-label" title="Shown when available for a visible course">
+                      <span class="map-legend-label" title="Shown when available for a visible course. These courses have an underlined length in the table.">
                         <span class="course-line-key"></span>Measured line
                       </span>
                     </div>
@@ -2066,13 +2165,15 @@ export class CoursesView extends LitElement {
                   </div>
                   <style>
                     .review-key { display:inline-block; position:relative; width:8px; height:8px; border-radius:50%; vertical-align:1px; margin-left:.4rem; }
-                    .review-key-original, .review-key-original-approximate { --review-color:#AB2129; }
+                    .review-key-original, .review-key-original-approximate { --review-color:var(--course-color); }
                     .review-key-original { background-color:var(--review-color); }
                     .review-key-proposed { --review-color:#087EA4; background-color:var(--review-color); }
                     .review-key-accepted { --review-color:#198754; background-color:var(--review-color); }
                     .review-key-approximate { width:12px; height:12px; vertical-align:-1px; background:transparent; border:2px solid var(--review-color); }
                     .review-key-expired::before { content:'X'; position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); color:#fff; font-size:7px; font-weight:700; line-height:1; }
                     .review-key-expired.review-key-approximate::before { color:var(--review-color); font-size:9px; }
+                    [data-bs-theme="dark"] .review-key-proposed { --review-color:#2BA9D3; }
+                    [data-bs-theme="dark"] .review-key-accepted { --review-color:#35B577; }
                     .review-line { display:inline-block; width:22px; border-top:2px dashed #F59E0B; vertical-align:4px; margin-left:.4rem; }
                     .review-status-filters { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.5rem; }
                     .review-status-filters button { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:.25rem; white-space:normal; }
