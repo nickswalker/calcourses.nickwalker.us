@@ -1,6 +1,6 @@
 # North American Calibration Course Map
 
-![Map of US with clusters of courses plotted](map_image.png)
+![Table of calibration courses beside a map of North America with the courses plotted, below search and filter controls](map_image.png)
 
 [Map](https://calcourses.nickwalker.us/) of courses of known length, taken from the [USATF Course Database](https://certifiedroadraces.com/search/) with additional metadata from [Mark Neal's map](https://www.rrtc.net/Calibrations_map/calibration_map.html), plus [Athletics Canada certified courses](https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/). Used by road-running [course measurers](https://www.usatf.org/resources/course-certification) to calibrate odometer-equipped bicycles before and after measurements.
 

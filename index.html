@@ -6,8 +6,8 @@
   <title>North American Calibration Courses Map</title>
 
   <meta name="description" content="Interactive map of USATF and Athletics Canada certified calibration courses for use in measuring road races. Find nearby courses, view expiration dates, and access location details.">
-  <meta name="keywords" content="USATF, calibration course, road race, certified course, running, race measurement">
   <meta name="author" content="Nick Walker">
+  <meta name="theme-color" content="#ffffff">
 
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -17,9 +17,45 @@
 
   <meta property="og:title" content="North American Calibration Courses Map">
   <meta property="og:description" content="Find USATF and Athletics Canada certified calibration courses for measuring road races.">
-  <meta property="og:image" content="https://calcourses.nickwalker.us/map_image.png">
+  <meta property="og:image" content="https://calcourses.nickwalker.us/og_image.png">
+  <meta property="og:image:width" content="1800">
+  <meta property="og:image:height" content="945">
+  <meta property="og:image:alt" content="Table of calibration courses beside a map of North America with the courses plotted">
   <meta property="og:url" content="https://calcourses.nickwalker.us/">
   <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "name": "North American Calibration Courses",
+    "description": "Locations, lengths, measurers and certification years of USATF and Athletics Canada certified calibration courses, which road race measurers use to calibrate their bicycles. Some locations are approximate, and some courses include the endpoints of the measured line.",
+    "url": "https://calcourses.nickwalker.us/",
+    "keywords": ["calibration course", "road race", "course measurement", "USATF", "Athletics Canada"],
+    "isAccessibleForFree": true,
+    "creator": {"@type": "Person", "name": "Nick Walker", "url": "https://nickwalker.us/"},
+    "isBasedOn": [
+      "https://docs.google.com/spreadsheets/d/137rMUUj72qlMxZXUVvEUF_c1r6dHB6pQqDXmffcnSbc",
+      "https://www.acroad.ca/Directors/CourseMeasurement/CertifiedCourses/"
+    ],
+    "spatialCoverage": ["United States", "Canada"],
+    "distribution": [
+      {
+        "@type": "DataDownload",
+        "name": "Courses",
+        "encodingFormat": "application/geo+json",
+        "contentUrl": "https://calcourses.nickwalker.us/data/calibration_courses.geojson"
+      },
+      {
+        "@type": "DataDownload",
+        "name": "Measured lines",
+        "encodingFormat": "application/geo+json",
+        "contentUrl": "https://calcourses.nickwalker.us/data/calibration_course_lines.geojson"
+      }
+    ]
+  }
+  </script>
 
   <script>
       // Follow the system theme unless the visitor picked the other one with the toggle.
@@ -29,8 +65,11 @@
           const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
           const systemTheme = () => darkQuery.matches ? 'dark' : 'light';
           const canBeDark = CSS.supports('color', 'light-dark(white, black)');
+          const themeColor = document.querySelector('meta[name="theme-color"]');
           const applyTheme = () => {
               root.dataset.bsTheme = canBeDark ? localStorage.getItem('theme') ?? systemTheme() : 'light';
+              // The page's background, for browsers that color their toolbar
+              themeColor.content = root.dataset.bsTheme === 'dark' ? '#080a0c' : '#ffffff';
           };
           root.classList.toggle('can-be-dark', canBeDark);
           applyTheme();
